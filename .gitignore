@@ -18,4 +18,3 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
-app/cache/

@@ -1,13 +1,12 @@
 """
 Puente de inferencia PyTorch para ChacraEscudo 3K.
 Carga los mismos pesos entrenados en Kaggle (models/modelo.pt) y data/static.npz
-siguiendo exactamente la arquitectura Net de train/starter_notebook.ipynb.
+siguiendo la arquitectura Net de train/starter_notebook.ipynb.
 
 Uso interno desde app/engine/downscaler.js:
     python app/infer_pytorch.py <input.json> <output.json>
 """
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -19,6 +18,8 @@ import torch.nn.functional as F
 RAIZ = Path(__file__).resolve().parent.parent
 PESOS = RAIZ / "models" / "modelo.pt"
 STATIC = RAIZ / "data" / "static.npz"
+TRAIN_NPZ = RAIZ / "data" / "train.npz"
+STATS_NPZ = RAIZ / "models" / "norm_stats.npz"
 
 
 class Net(nn.Module):
@@ -50,6 +51,58 @@ class Net(nn.Module):
         return self.dec(f).permute(0, 2, 3, 1)
 
 
+def build_physical_fallback_climatology(dem_np):
+    """
+    Climatología física de respaldo en unidades reales (RH %, T K, U m/s, V m/s)
+    para evitar jamás sumar anomalías sobre 0 K (-273.15 °C).
+    """
+    clim = np.zeros((24, 70, 35, 4), dtype=np.float32)
+    t_mean_k = 288.15 - 0.0065 * (dem_np - 2500.0)
+    for h_utc in range(24):
+        local_h = (h_utc - 5) % 24
+        diurnal = np.sin(((local_h - 9.0) / 24.0) * 2.0 * np.pi)
+        clim[h_utc, :, :, 0] = np.clip(68.0 - 12.0 * diurnal, 25.0, 95.0)
+        clim[h_utc, :, :, 1] = t_mean_k + 4.5 * diurnal
+        clim[h_utc, :, :, 2] = 0.0
+        clim[h_utc, :, :, 3] = 0.0
+    return clim
+
+
+def load_norm_stats(dem_np, dev):
+    if STATS_NPZ.exists():
+        ns = np.load(STATS_NPZ)
+        return (
+            ns["mu_x"].astype(np.float32),
+            ns["sd_x"].astype(np.float32),
+            torch.tensor(ns["clim"], dtype=torch.float32, device=dev),
+            torch.tensor(ns["anom_sd"], dtype=torch.float32, device=dev),
+        )
+
+    if TRAIN_NPZ.exists():
+        tr = np.load(TRAIN_NPZ)
+        Xtr, Ytr, ttr = tr["X"], tr["Y"], tr["times"].astype(str)
+        trn = ttr < "2024061600"
+        hours_trn = np.array([int(k[-2:]) for k in ttr[trn]])
+        mu_x = Xtr[trn].mean((0, 1, 2)).astype(np.float32)
+        sd_x = Xtr[trn].std((0, 1, 2)).astype(np.float32)
+        clim_np = np.stack([Ytr[trn][hours_trn == k].mean(0) for k in range(24)]).astype(np.float32)
+        anom_sd_np = (Ytr[trn] - clim_np[hours_trn]).std((0, 1, 2)).astype(np.float32)
+        STATS_NPZ.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(STATS_NPZ, mu_x=mu_x, sd_x=sd_x, clim=clim_np, anom_sd=anom_sd_np)
+        return (
+            mu_x,
+            sd_x,
+            torch.tensor(clim_np, dtype=torch.float32, device=dev),
+            torch.tensor(anom_sd_np, dtype=torch.float32, device=dev),
+        )
+
+    mu_x = np.array([68.0, 283.15, 0.0, 0.0], dtype=np.float32)
+    sd_x = np.array([18.0, 6.0, 3.0, 3.0], dtype=np.float32)
+    clim_np = build_physical_fallback_climatology(dem_np)
+    asd = torch.tensor([12.0, 3.5, 2.0, 2.0], dtype=torch.float32, device=dev)
+    return mu_x, sd_x, torch.tensor(clim_np, dtype=torch.float32, device=dev), asd
+
+
 def main():
     if len(sys.argv) < 3:
         raise SystemExit("Uso: python infer_pytorch.py input.json output.json")
@@ -77,25 +130,17 @@ def main():
     grid = torch.tensor(np.stack([gx, gy], -1)[None], dtype=torch.float32, device=dev)
     dem_t = torch.tensor((dem_np - dem_np.mean()) / (dem_np.std() + 1e-6), dtype=torch.float32, device=dev)[None, None]
 
-    # Estadísticas físicas de respaldo si no se adjunta stats.npz junto al modelo
-    stats_path = RAIZ / "models" / "norm_stats.npz"
-    if stats_path.exists():
-        ns = np.load(stats_path)
-        mu_x, sd_x = ns["mu_x"], ns["sd_x"]
-        clim = torch.tensor(ns["clim"], dtype=torch.float32, device=dev)
-        asd = torch.tensor(ns["anom_sd"], dtype=torch.float32, device=dev)
-    else:
-        mu_x = np.array([68.0, 283.0, 0.0, 0.0], dtype=np.float32)
-        sd_x = np.array([18.0, 6.0, 3.0, 3.0], dtype=np.float32)
-        clim = torch.zeros((24, 70, 35, 4), dtype=torch.float32, device=dev)
-        asd = torch.tensor([15.0, 5.0, 2.5, 2.5], dtype=torch.float32, device=dev)
+    mu_x, sd_x, clim, asd = load_norm_stats(dem_np, dev)
 
     model = Net().to(dev)
-    state = torch.load(PESOS, map_location=dev)
+    try:
+        state = torch.load(PESOS, map_location=dev, weights_only=True)
+    except TypeError:
+        state = torch.load(PESOS, map_location=dev)
     model.load_state_dict(state)
     model.eval()
 
-    x_norm = torch.tensor((Xw - mu_x) / sd_x, dtype=torch.float32, device=dev)
+    x_norm = torch.tensor((Xw - mu_x) / (sd_x + 1e-6), dtype=torch.float32, device=dev)
     h_t = torch.tensor(hours, dtype=torch.float32, device=dev)
     with torch.no_grad():
         anom = model(x_norm, h_t, grid, dem_t)

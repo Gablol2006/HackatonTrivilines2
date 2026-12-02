@@ -225,7 +225,7 @@ async function runDownscaling(Xw, times, staticGrid, scenarioId = "live") {
           if (scenarioId === "helada_negra" && isNightCooling && elev >= 2500) {
             t3K -= 1.3 * nightStrength;
           } else if (scenarioId === "calor_viento" && isAfternoon && elev < 2900) {
-            t3K += 2.4 * dayStrength;
+            t3K += 1.0 * dayStrength;
           }
 
           // 4. Ajuste de Humedad Relativa acoplado a cambio de temperatura + vertiente oriental

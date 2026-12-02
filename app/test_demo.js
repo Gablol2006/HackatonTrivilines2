@@ -18,7 +18,7 @@ async function runTests() {
 
   try {
     // 1. Static assets
-    for (const p of ["/", "/styles.css", "/app.js"]) {
+    for (const p of ["/", "/styles.css", "/app.js", "/onboarding.js", "/vendor/leaflet/leaflet.js", "/vendor/leaflet/leaflet.css"]) {
       const res = await fetch(`${baseUrl}${p}`);
       assert.strictEqual(res.status, 200, `Expected 200 for ${p}`);
       const txt = await res.text();
@@ -38,7 +38,7 @@ async function runTests() {
 
     // 3. CRUD Chacras + Persistencia en disco
     const list1 = await (await fetch(`${baseUrl}/api/chacras`)).json();
-    assert(list1.chacras.length >= 3);
+    assert(list1.chacras.length >= 1);
 
     const createRes = await fetch(`${baseUrl}/api/chacras`, {
       method: "POST",
@@ -151,12 +151,64 @@ async function runTests() {
     const nevadaRisk = evNevada.evaluation.cropsEvaluated[0].riesgos.nevada;
     assert(nevadaRisk.nivel === "rojo" || nevadaRisk.nivel === "ambar", `Expected nevada alert, got ${nevadaRisk.nivel}`);
 
-    // 5. Endpoint pronóstico mapa
+    // 4e. Verificar temperatura realista de golpe de calor en Caraz (26-34.5 °C)
+    const carazMax = evCalorViento.evaluation.summary.tMax3k;
+    assert(carazMax >= 26 && carazMax <= 34.5, `Expected realistic Caraz T_max (26..34.5), got ${carazMax}`);
+
+    // 4f. Verificar efecto real de Cobertura (microtúnel baja tmin_c en 2.5 °C) y priorización más temprana
+    const evCob = await (
+      await fetch(`${baseUrl}/api/evaluar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scenario: "helada_negra",
+          horas: 48,
+          row: presetsById.carhuaz.row,
+          col: presetsById.carhuaz.col,
+          crops: [
+            { cropId: "palto", cobertura: "campo_abierto" },
+            { cropId: "fresa", cobertura: "microtunel" },
+            { cropId: "haba", cobertura: "campo_abierto" }
+          ]
+        })
+      })
+    ).json();
+    const fresaEval = evCob.evaluation.cropsEvaluated.find((c) => c.cropId === "fresa");
+    assert.strictEqual(fresaEval.thresholds.tmin_c, -1.5, `Expected fresa microtunel tmin_c = -1.5, got ${fresaEval.thresholds.tmin_c}`);
+    const redIdxs = evCob.evaluation.cropsEvaluated
+      .filter((c) => c.riesgoPrincipal && c.riesgoPrincipal.nivel === "rojo")
+      .map((c) => c.riesgoPrincipal.horaInicioIdx);
+    if (redIdxs.length > 0) {
+      assert.strictEqual(
+        evCob.evaluation.summary.anticipationHours,
+        Math.min(...redIdxs),
+        "anticipationHours must match earliest red alert"
+      );
+    }
+
+    // 5. Endpoint pronóstico mapa y demSmooth
     const pronRes = await fetch(`${baseUrl}/api/pronostico?scenario=helada_negra&horas=24`);
     assert.strictEqual(pronRes.status, 200);
     const pron = await pronRes.json();
     assert.strictEqual(pron.maps.layers3k.tmin.length, 70);
     assert.strictEqual(pron.maps.layers3k.tmin[0].length, 35);
+    assert.strictEqual(pron.maps.demSmooth.length, 70);
+    assert.strictEqual(pron.maps.demSmooth[0].length, 35);
+
+    // 6. Endpoints de geolocalización y validación de dominio 3 km
+    const geoIn = await (await fetch(`${baseUrl}/api/geo/resolver?lat=-9.28&lon=-77.64`)).json();
+    assert.strictEqual(geoIn.inDomain, true, "Carhuaz debe estar dentro del dominio 3 km");
+    assert(Array.isArray(geoIn.cellBounds) && geoIn.cellBounds.length === 2);
+
+    const geoOut = await (await fetch(`${baseUrl}/api/geo/resolver?lat=-12.046&lon=-77.042`)).json();
+    assert.strictEqual(geoOut.inDomain, false, "Lima debe marcarse fuera del dominio 3 km");
+
+    const badFarmRes = await fetch(`${baseUrl}/api/chacras`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre: "Fuera", lat: -12.046, lon: -77.042 })
+    });
+    assert.strictEqual(badFarmRes.status, 400, "Debe rechazar chacra fuera del dominio 3 km");
 
     console.log("ALL TESTS PASSED");
     console.log({

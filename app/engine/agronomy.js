@@ -152,7 +152,7 @@ const CROP_CATALOG = [
   },
   {
     id: "palto",
-    nombre: "Palto",
+    nombre: "Palta",
     icono: "🥑",
     categoria: "Fruta",
     defaults: {
@@ -197,9 +197,9 @@ const CROP_CATALOG = [
 const CROP_MAP = new Map(CROP_CATALOG.map((c) => [c.id, c]));
 
 const COBERTURA_AJUSTES = {
-  campo_abierto: { label: "Campo abierto", dTmin: 0.0, dTmax: 0.0, dWind: 1.0 },
-  malla_raschel: { label: "Malla Raschel / Cortaviento", dTmin: -0.5, dTmax: -2.0, dWind: 0.7 },
-  microtunel: { label: "Microtúnel / Cobertor térmico", dTmin: -2.2, dTmax: 1.5, dWind: 0.5 }
+  campo_abierto: { label: "Campo abierto", dTmin: 0.0, dTmax: 0.0, windMult: 1.0 },
+  malla_raschel: { label: "Malla Raschel / Cortaviento", dTmin: -0.5, dTmax: 2.0, windMult: 1.35 },
+  microtunel: { label: "Microtúnel / Cobertor térmico", dTmin: -2.5, dTmax: -1.5, windMult: 1.5 }
 };
 
 function toLimaLabel(utcStr) {
@@ -226,19 +226,27 @@ function getEffectiveThresholds(cropConfig) {
   if (!base) return null;
 
   const custom = cropConfig.customThresholds || {};
-  const tmin = custom.tmin_c != null ? Number(custom.tmin_c) : base.defaults.tmin_c;
-  const tmax = custom.tmax_c != null ? Number(custom.tmax_c) : base.defaults.tmax_c;
+  const coberturaKey = cropConfig.cobertura || "campo_abierto";
+  const cob = COBERTURA_AJUSTES[coberturaKey] || COBERTURA_AJUSTES.campo_abierto;
+
+  const rawTmin = custom.tmin_c != null ? Number(custom.tmin_c) : base.defaults.tmin_c;
+  const rawTmax = custom.tmax_c != null ? Number(custom.tmax_c) : base.defaults.tmax_c;
   const rhMax = custom.rh_max != null ? Number(custom.rh_max) : base.defaults.rh_max;
   const rhHoras = custom.rh_horas != null ? Number(custom.rh_horas) : base.defaults.rh_horas;
-  const vientoMax = custom.viento_max != null ? Number(custom.viento_max) : base.defaults.viento_max;
+  const rawViento = custom.viento_max != null ? Number(custom.viento_max) : base.defaults.viento_max;
+
+  // Aplicar efecto real de la cobertura elegida (microtúnel / malla raschel)
+  const tmin = Number((rawTmin + cob.dTmin).toFixed(1));
+  const tmax = Number((rawTmax + cob.dTmax).toFixed(1));
+  const vientoMax = Number((rawViento * cob.windMult).toFixed(1));
 
   const isModified =
-    Math.abs(tmin - base.defaults.tmin_c) > 1e-4 ||
-    Math.abs(tmax - base.defaults.tmax_c) > 1e-4 ||
+    Math.abs(rawTmin - base.defaults.tmin_c) > 1e-4 ||
+    Math.abs(rawTmax - base.defaults.tmax_c) > 1e-4 ||
     Math.abs(rhMax - base.defaults.rh_max) > 1e-4 ||
     Math.abs(rhHoras - base.defaults.rh_horas) > 1e-4 ||
-    Math.abs(vientoMax - base.defaults.viento_max) > 1e-4 ||
-    (cropConfig.cobertura && cropConfig.cobertura !== "campo_abierto");
+    Math.abs(rawViento - base.defaults.viento_max) > 1e-4 ||
+    coberturaKey !== "campo_abierto";
 
   return {
     base,
@@ -248,7 +256,7 @@ function getEffectiveThresholds(cropConfig) {
     rh_horas: rhHoras,
     viento_max: vientoMax,
     etapa: cropConfig.etapa || "Desarrollo / Producción",
-    cobertura: cropConfig.cobertura || "campo_abierto",
+    cobertura: coberturaKey,
     isModified
   };
 }
@@ -583,20 +591,25 @@ function evaluateFarm({ farmName, row, col, crops, Y3k, Y27k, times, staticGrid 
   let overallLevel = "verde";
   let earliestIdx = Infinity;
   let priorityAction = null;
+  const sevRank = { verde: 0, ambar: 1, rojo: 2 };
 
   for (const ce of cropsEvaluated) {
     overallLevel = maxLevel(overallLevel, ce.nivelGeneral);
     if (ce.riesgoPrincipal && ce.riesgoPrincipal.horaInicioIdx >= 0) {
-      if (ce.riesgoPrincipal.horaInicioIdx < earliestIdx || ce.riesgoPrincipal.nivel === "rojo") {
-        if (ce.riesgoPrincipal.nivel === "rojo" || !priorityAction || priorityAction.nivel !== "rojo") {
-          earliestIdx = ce.riesgoPrincipal.horaInicioIdx;
-          priorityAction = {
-            cropId: ce.cropId,
-            cropNombre: ce.nombre,
-            cropIcono: ce.icono,
-            ...ce.riesgoPrincipal
-          };
-        }
+      const cand = ce.riesgoPrincipal;
+      const candSev = sevRank[cand.nivel] || 0;
+      const curSev = priorityAction ? (sevRank[priorityAction.nivel] || 0) : -1;
+      const isBetter =
+        candSev > curSev ||
+        (candSev === curSev && cand.horaInicioIdx < earliestIdx);
+      if (isBetter) {
+        earliestIdx = cand.horaInicioIdx;
+        priorityAction = {
+          cropId: ce.cropId,
+          cropNombre: ce.nombre,
+          cropIcono: ce.icono,
+          ...cand
+        };
       }
     }
   }
@@ -704,6 +717,7 @@ function buildMapLayers(Y3k, Y27k, staticGrid) {
 
   return {
     dem: Array.from(staticGrid.dem, (row) => Array.from(row, (v) => Math.round(v))),
+    demSmooth: Array.from(staticGrid.demSmooth, (row) => Array.from(row, (v) => Math.round(v))),
     layers3k: { tmin: tmin3k, tmax: tmax3k, rhmax: rhmax3k, wmax: wmax3k, riskScore: riskScore3k },
     layers27k: { tmin: tmin27k, tmax: tmax27k, rhmax: rhmax27k, wmax: wmax27k }
   };

@@ -32,10 +32,10 @@ const els = {
   kpiGapSub: document.getElementById("kpiGapSub"),
   farmSelect: document.getElementById("farmSelect"),
   btnNewFarm: document.getElementById("btnNewFarm"),
-  btnDeleteFarm: document.getElementById("btnDeleteFarm"),
-  farmName: document.getElementById("farmName"),
-  farmFarmer: document.getElementById("farmFarmer"),
-  presetSelect: document.getElementById("presetSelect"),
+  btnEditFarm: document.getElementById("btnEditFarm"),
+  farmNameStatic: document.getElementById("farmNameStatic"),
+  farmFarmerStatic: document.getElementById("farmFarmerStatic"),
+  farmMiniMap: document.getElementById("farmMiniMap"),
   locationChip: document.getElementById("locationChip"),
   cropPicker: document.getElementById("cropPicker"),
   thresholdsEditor: document.getElementById("thresholdsEditor"),
@@ -203,9 +203,9 @@ function renderMaps() {
   const maps = state.forecast.maps;
 
   const mat3k = layer === "dem" ? maps.dem : maps.layers3k[layer];
-  const mat27k = layer === "dem" ? maps.dem : maps.layers27k[layer];
+  const mat27k = layer === "dem" ? (maps.demSmooth || maps.dem) : maps.layers27k[layer];
 
-  renderMapCanvas(els.canvas27k, mat27k, cfg, state.draftFarm.row, state.draftFarm.col, layer !== "dem");
+  renderMapCanvas(els.canvas27k, mat27k, cfg, state.draftFarm.row, state.draftFarm.col, true);
   renderMapCanvas(els.canvas3k, mat3k, cfg, state.draftFarm.row, state.draftFarm.col, false);
 
   els.legendTitle.textContent = cfg.title;
@@ -218,6 +218,56 @@ function renderMaps() {
   els.legendMax.textContent = `${cfg.max} ${cfg.unit}`;
 }
 
+const miniMapState = { map: null, marker: null, rect: null };
+
+function renderFarmMiniMap(farm) {
+  if (!els.farmMiniMap || !state.meta || !farm || typeof L === "undefined") return;
+  const g = state.meta.grid;
+  const lat = farm.lat != null ? Number(farm.lat) : g.wrfLats[farm.row];
+  const lon = farm.lon != null ? Number(farm.lon) : g.wrfLons[farm.col];
+  const cLat = g.wrfLats[farm.row];
+  const cLon = g.wrfLons[farm.col];
+  const dLat = g.domain ? g.domain.dLat : 0.027;
+  const dLon = g.domain ? g.domain.dLon : 0.03;
+  const cellBounds = [
+    [cLat - dLat / 2, cLon - dLon / 2],
+    [cLat + dLat / 2, cLon + dLon / 2]
+  ];
+
+  if (!miniMapState.map) {
+    L.Icon.Default.imagePath = "vendor/leaflet/images/";
+    miniMapState.map = L.map(els.farmMiniMap, {
+      zoomControl: false,
+      dragging: false,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+      keyboard: false,
+      touchZoom: false,
+      attributionControl: true
+    }).setView([lat, lon], 12);
+
+    L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      subdomains: "abc",
+      attribution: "&copy; OpenTopoMap / OSM"
+    }).addTo(miniMapState.map);
+
+    miniMapState.rect = L.rectangle(cellBounds, {
+      color: "#f59f00",
+      weight: 2,
+      fillOpacity: 0.16,
+      interactive: false
+    }).addTo(miniMapState.map);
+
+    miniMapState.marker = L.marker([lat, lon], { interactive: false }).addTo(miniMapState.map);
+  } else {
+    miniMapState.map.setView([lat, lon], 12, { animate: false });
+    miniMapState.marker.setLatLng([lat, lon]);
+    miniMapState.rect.setBounds(cellBounds);
+  }
+}
+
 function renderFarmSidebar() {
   const farm = state.draftFarm;
   if (!farm || !state.meta) return;
@@ -226,21 +276,16 @@ function renderFarmSidebar() {
     .map((f) => `<option value="${f.id}" ${f.id === farm.id ? "selected" : ""}>${f.nombre} (${f.localidad})</option>`)
     .join("");
 
-  els.farmName.value = farm.nombre;
-  els.farmFarmer.value = farm.agricultor;
-
-  els.presetSelect.innerHTML =
-    `<option value="">-- Ubicación personalizada en mapa --</option>` +
-    state.meta.presets
-      .map(
-        (p) =>
-          `<option value="${p.id}" ${p.row === farm.row && p.col === farm.col ? "selected" : ""}>${p.nombre} (${p.dem} m)</option>`
-      )
-      .join("");
+  if (els.farmNameStatic) els.farmNameStatic.textContent = farm.nombre || "Mi Chacra";
+  if (els.farmFarmerStatic) els.farmFarmerStatic.textContent = farm.agricultor || "Agricultor Local";
+  renderFarmMiniMap(farm);
 
   const loc = state.evaluation && state.evaluation.location;
+  const latShow = farm.lat != null ? Number(farm.lat) : loc ? loc.lat : null;
+  const lonShow = farm.lon != null ? Number(farm.lon) : loc ? loc.lon : null;
+  const elevExtra = farm.elevacionReal != null ? ` · Real: ${farm.elevacionReal} m` : "";
   els.locationChip.textContent = loc
-    ? `Celda (${loc.row}, ${loc.col}) · ${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}° · DEM 3 km: ${loc.elevationM} m`
+    ? `Celda (${loc.row}, ${loc.col}) · ${latShow.toFixed(4)}°, ${lonShow.toFixed(4)}° · DEM 3 km: ${loc.elevationM} m${elevExtra}`
     : `Celda (${farm.row}, ${farm.col})`;
 
   const selectedIds = new Set(farm.crops.map((c) => c.cropId));
@@ -254,28 +299,7 @@ function renderFarmSidebar() {
     )
     .join("");
 
-  els.cropPicker.querySelectorAll(".crop-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      const id = chip.dataset.cropId;
-      const idx = state.draftFarm.crops.findIndex((c) => c.cropId === id);
-      if (idx >= 0) {
-        if (state.draftFarm.crops.length <= 1) {
-          showToast("Debes mantener al menos 1 cultivo.");
-          return;
-        }
-        state.draftFarm.crops.splice(idx, 1);
-      } else {
-        state.draftFarm.crops.push({
-          cropId: id,
-          etapa: "Desarrollo / Producción",
-          cobertura: "campo_abierto",
-          customThresholds: null
-        });
-      }
-      renderFarmSidebar();
-      evaluateCurrentFarm();
-    });
-  });
+  // Solo lectura en Mi Chacra: los cultivos se modifican desde el botón Editar.
 
   els.thresholdsEditor.innerHTML = farm.crops
     .map((cfg, idx) => {
@@ -307,6 +331,10 @@ function renderFarmSidebar() {
             <input type="number" step="1" class="inp-thresh" data-idx="${idx}" data-key="rh_max" value="${th.rh_max}" />
           </div>
           <div class="thresh-field">
+            <label>Rancha horas (h)</label>
+            <input type="number" step="1" min="2" max="24" class="inp-thresh" data-idx="${idx}" data-key="rh_horas" value="${th.rh_horas != null ? th.rh_horas : meta.defaults.rh_horas}" />
+          </div>
+          <div class="thresh-field">
             <label>Viento máx (m/s)</label>
             <input type="number" step="0.5" class="inp-thresh" data-idx="${idx}" data-key="viento_max" value="${th.viento_max}" />
           </div>
@@ -323,6 +351,7 @@ function renderFarmSidebar() {
             <input type="text" class="inp-etapa" data-idx="${idx}" value="${cfg.etapa || "Desarrollo"}" />
           </div>
         </div>
+        ${cfg.cobertura && cfg.cobertura !== "campo_abierto" ? `<div style="font-size:11px; color:var(--primary); margin-top:6px;">🛡️ Cobertura activa ajusta los límites efectivos en el semáforo.</div>` : ""}
       </div>`;
     })
     .join("");
@@ -685,8 +714,8 @@ async function evaluateCurrentFarm() {
 
 async function saveCurrentFarm() {
   if (!state.draftFarm) return;
-  state.draftFarm.nombre = els.farmName.value.trim() || "Mi Chacra";
-  state.draftFarm.agricultor = els.farmFarmer.value.trim() || "Agricultor Local";
+  state.draftFarm.nombre = (state.draftFarm.nombre || "Mi Chacra").trim();
+  state.draftFarm.agricultor = (state.draftFarm.agricultor || "Agricultor Local").trim();
 
   const res = await api(`/api/chacras/${encodeURIComponent(state.draftFarm.id)}`, {
     method: "PUT",
@@ -704,7 +733,7 @@ async function logFieldAction(detalle) {
   const res = await api(`/api/chacras/${encodeURIComponent(state.draftFarm.id)}/acciones`, {
     method: "POST",
     body: JSON.stringify({
-      usuario: els.farmFarmer.value.trim() || state.draftFarm.agricultor,
+      usuario: state.draftFarm.agricultor || "Agricultor Local",
       detalle
     })
   });
@@ -731,8 +760,9 @@ function attachMapEvents(canvas) {
     const dem = maps.dem[r][c];
     const layer = state.activeLayer;
     const cfg = getLayerConfig(layer);
+    const dem27 = maps.demSmooth ? maps.demSmooth[r][c] : dem;
     const v3 = layer === "dem" ? dem : maps.layers3k[layer][r][c];
-    const v27 = layer === "dem" ? dem : maps.layers27k[layer][r][c];
+    const v27 = layer === "dem" ? dem27 : maps.layers27k[layer][r][c];
 
     els.hoverReadout.innerHTML =
       `<strong>Celda (${r}, ${c})</strong> · ${lat.toFixed(2)}°, ${lon.toFixed(2)}°<br>` +
@@ -802,31 +832,7 @@ async function init() {
     }
   });
 
-  els.presetSelect.addEventListener("change", () => {
-    const p = state.meta.presets.find((x) => x.id === els.presetSelect.value);
-    if (p && state.draftFarm) {
-      state.draftFarm.row = p.row;
-      state.draftFarm.col = p.col;
-      state.draftFarm.localidad = p.nombre;
-      state.draftFarm.presetId = p.id;
-      evaluateCurrentFarm();
-    }
-  });
-
   els.btnSaveFarm.addEventListener("click", saveCurrentFarm);
-
-  els.btnDeleteFarm.addEventListener("click", async () => {
-    if (state.chacras.length <= 1) {
-      showToast("Debe quedar al menos 1 chacra registrada.");
-      return;
-    }
-    const res = await api(`/api/chacras/${encodeURIComponent(state.draftFarm.id)}`, { method: "DELETE" });
-    state.chacras = res.chacras;
-    state.activeFarmId = state.chacras[0].id;
-    state.draftFarm = cloneFarm(state.chacras[0]);
-    renderFarmSidebar();
-    await evaluateCurrentFarm();
-  });
 
   els.layerTabs.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -873,8 +879,66 @@ async function init() {
     }
   });
 
+  const openNewFarmOnboarding = (firstRun) => {
+    if (!window.ChacraOnboarding) return;
+    window.ChacraOnboarding.open({
+      meta: state.meta,
+      mode: "nuevo",
+      firstRun: Boolean(firstRun),
+      onConfirm: async (payload) => {
+        const res = await api("/api/chacras", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        state.chacras = res.chacras;
+        state.activeFarmId = res.chacra.id;
+        state.draftFarm = cloneFarm(res.chacra);
+        renderFarmSidebar();
+        await evaluateCurrentFarm();
+        showToast("✅ Ubicación confirmada y chacra creada.");
+      }
+    });
+  };
+
   const toggleModal = (open) => els.newFarmModal.classList.toggle("hidden", !open);
-  els.btnNewFarm.addEventListener("click", () => toggleModal(true));
+  els.btnNewFarm.addEventListener("click", () => openNewFarmOnboarding(false));
+
+  if (els.btnEditFarm) {
+    els.btnEditFarm.addEventListener("click", () => {
+      if (!window.ChacraOnboarding || !state.draftFarm) return;
+      window.ChacraOnboarding.open({
+        meta: state.meta,
+        mode: "editar",
+        firstRun: false,
+        farm: state.draftFarm,
+        canDelete: state.chacras.length > 1,
+        onConfirm: async (payload) => {
+          Object.assign(state.draftFarm, payload);
+          const res = await api(`/api/chacras/${encodeURIComponent(state.draftFarm.id)}`, {
+            method: "PUT",
+            body: JSON.stringify(state.draftFarm)
+          });
+          state.chacras = res.chacras;
+          state.draftFarm = cloneFarm(res.chacra);
+          renderFarmSidebar();
+          await evaluateCurrentFarm();
+          showToast("✅ Datos y ubicación de la chacra actualizados.");
+        },
+        onDelete: async (farmId) => {
+          if (state.chacras.length <= 1) {
+            throw new Error("Debe quedar al menos 1 chacra registrada.");
+          }
+          const res = await api(`/api/chacras/${encodeURIComponent(farmId)}`, { method: "DELETE" });
+          state.chacras = res.chacras;
+          state.activeFarmId = state.chacras[0].id;
+          state.draftFarm = cloneFarm(state.chacras[0]);
+          renderFarmSidebar();
+          await evaluateCurrentFarm();
+          showToast("🗑️ Chacra eliminada.");
+        }
+      });
+    });
+  }
   els.btnCloseModal.addEventListener("click", () => toggleModal(false));
   els.btnCancelModal.addEventListener("click", () => toggleModal(false));
   els.btnConfirmNewFarm.addEventListener("click", async () => {
@@ -911,6 +975,10 @@ async function init() {
   renderFarmSidebar();
   await loadForecast(false);
   await evaluateCurrentFarm();
+
+  if (window.ChacraOnboarding && window.ChacraOnboarding.isFirstRun()) {
+    openNewFarmOnboarding(true);
+  }
 }
 
 init().catch((err) => {

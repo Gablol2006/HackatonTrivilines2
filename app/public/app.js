@@ -70,8 +70,23 @@ const els = {
   newFarmPreset: document.getElementById("newFarmPreset"),
   btnCloseModal: document.getElementById("btnCloseModal"),
   btnCancelModal: document.getElementById("btnCancelModal"),
-  btnConfirmNewFarm: document.getElementById("btnConfirmNewFarm")
+  btnConfirmNewFarm: document.getElementById("btnConfirmNewFarm"),
+  sumActions: document.getElementById("sumActions"),
+  sumCrops: document.getElementById("sumCrops"),
+  sumFarm: document.getElementById("sumFarm"),
+  btnMoreActions: document.getElementById("btnMoreActions"),
+  secFarm: document.getElementById("secFarm")
 };
+
+const LEVEL_WORD = { rojo: "Peligro", ambar: "Cuidado", verde: "Bien" };
+const RISK_LABELS = {
+  helada: "Helada",
+  calor: "Calor fuerte",
+  viento: "Viento fuerte",
+  rancha: "Hongos / rancha",
+  nevada: "Nevada"
+};
+const MAX_VISIBLE_ACTIONS = 3;
 
 async function api(url, options = {}) {
   const res = await fetch(url, {
@@ -183,13 +198,13 @@ function renderMapCanvas(canvas, matrix, layerCfg, farmRow, farmCol, is27k) {
   const py = canvas.height - (farmRow + 0.5) * cellH;
 
   ctx.save();
-  ctx.strokeStyle = "#111";
+  ctx.strokeStyle = "#2e2a24";
   ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.arc(px, py, 7, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = "#ffd166";
+  ctx.fillStyle = "#fffdf8";
   ctx.beginPath();
   ctx.arc(px, py, 4.5, 0, Math.PI * 2);
   ctx.fill();
@@ -254,7 +269,7 @@ function renderFarmMiniMap(farm) {
     }).addTo(miniMapState.map);
 
     miniMapState.rect = L.rectangle(cellBounds, {
-      color: "#f59f00",
+      color: "#a8741f",
       weight: 2,
       fillOpacity: 0.16,
       interactive: false
@@ -278,6 +293,13 @@ function renderFarmSidebar() {
 
   if (els.farmNameStatic) els.farmNameStatic.textContent = farm.nombre || "Mi Chacra";
   if (els.farmFarmerStatic) els.farmFarmerStatic.textContent = farm.agricultor || "Agricultor Local";
+  if (els.sumFarm) {
+    const cropNames = farm.crops
+      .map((c) => getCropMeta(c.cropId))
+      .filter(Boolean)
+      .map((m) => m.nombre.split(" ")[0]);
+    els.sumFarm.textContent = `${farm.nombre || "Mi chacra"} · ${cropNames.join(", ")}`;
+  }
   renderFarmMiniMap(farm);
 
   const loc = state.evaluation && state.evaluation.location;
@@ -285,7 +307,7 @@ function renderFarmSidebar() {
   const lonShow = farm.lon != null ? Number(farm.lon) : loc ? loc.lon : null;
   const elevExtra = farm.elevacionReal != null ? ` · Real: ${farm.elevacionReal} m` : "";
   els.locationChip.textContent = loc
-    ? `Celda (${loc.row}, ${loc.col}) · ${latShow.toFixed(4)}°, ${lonShow.toFixed(4)}° · DEM 3 km: ${loc.elevationM} m${elevExtra}`
+    ? `Altura aprox. ${loc.elevationM} m${elevExtra} · ${latShow.toFixed(4)}°, ${lonShow.toFixed(4)}° · celda (${loc.row}, ${loc.col})`
     : `Celda (${farm.row}, ${farm.col})`;
 
   const selectedIds = new Set(farm.crops.map((c) => c.cropId));
@@ -313,29 +335,29 @@ function renderFarmSidebar() {
         <div class="thresh-card-head">
           <span class="thresh-title">${meta.icono} ${meta.nombre}</span>
           <div class="row-gap">
-            <span class="${isMod ? "badge-custom" : "badge-default"}">${isMod ? "Personalizado" : "Default"}</span>
-            ${isMod ? `<button class="btn btn-ghost btn-sm btn-reset-thresh" data-idx="${idx}" title="Restaurar Default">↺</button>` : ""}
+            <span class="${isMod ? "badge-custom" : "badge-default"}">${isMod ? "Cambiado" : "Recomendado"}</span>
+            ${isMod ? `<button class="btn btn-ghost btn-sm btn-reset-thresh" data-idx="${idx}" title="Volver a los límites recomendados">Restaurar</button>` : ""}
           </div>
         </div>
         <div class="thresh-inputs">
           <div class="thresh-field">
-            <label>Helada T_min (°C)</label>
+            <label>Helada bajo (°C)</label>
             <input type="number" step="0.5" class="inp-thresh" data-idx="${idx}" data-key="tmin_c" value="${th.tmin_c}" />
           </div>
           <div class="thresh-field">
-            <label>Calor T_max (°C)</label>
+            <label>Calor sobre (°C)</label>
             <input type="number" step="0.5" class="inp-thresh" data-idx="${idx}" data-key="tmax_c" value="${th.tmax_c}" />
           </div>
           <div class="thresh-field">
-            <label>Rancha RH_max (%)</label>
+            <label>Humedad rancha (%)</label>
             <input type="number" step="1" class="inp-thresh" data-idx="${idx}" data-key="rh_max" value="${th.rh_max}" />
           </div>
           <div class="thresh-field">
-            <label>Rancha horas (h)</label>
+            <label>Horas húmedas</label>
             <input type="number" step="1" min="2" max="24" class="inp-thresh" data-idx="${idx}" data-key="rh_horas" value="${th.rh_horas != null ? th.rh_horas : meta.defaults.rh_horas}" />
           </div>
           <div class="thresh-field">
-            <label>Viento máx (m/s)</label>
+            <label>Viento máx. (m/s)</label>
             <input type="number" step="0.5" class="inp-thresh" data-idx="${idx}" data-key="viento_max" value="${th.viento_max}" />
           </div>
           <div class="thresh-field">
@@ -347,11 +369,11 @@ function renderFarmSidebar() {
             </select>
           </div>
           <div class="thresh-field">
-            <label>Etapa fenológica</label>
+            <label>Etapa del cultivo</label>
             <input type="text" class="inp-etapa" data-idx="${idx}" value="${cfg.etapa || "Desarrollo"}" />
           </div>
         </div>
-        ${cfg.cobertura && cfg.cobertura !== "campo_abierto" ? `<div style="font-size:11px; color:var(--primary); margin-top:6px;">🛡️ Cobertura activa ajusta los límites efectivos en el semáforo.</div>` : ""}
+        ${cfg.cobertura && cfg.cobertura !== "campo_abierto" ? `<div class="thresh-note">La cobertura protege al cultivo: los límites se ajustan solos.</div>` : ""}
       </div>`;
     })
     .join("");
@@ -399,9 +421,9 @@ function renderFarmSidebar() {
 }
 
 function badgeLevel(level) {
-  if (level === "rojo") return "🔴 Crítico";
-  if (level === "ambar") return "🟠 Preventivo";
-  return "🟢 Seguro";
+  if (level === "rojo") return "Peligro";
+  if (level === "ambar") return "Cuidado";
+  return "Todo bien";
 }
 function renderEvaluation() {
   const ev = state.evaluation;
@@ -413,81 +435,86 @@ function renderEvaluation() {
   els.kpiStatusCard.className = `kpi-card level-${s.overallLevel}`;
   els.kpiOverall.textContent = badgeLevel(s.overallLevel);
   els.kpiPrioritySub.textContent = ev.priorityAction
-    ? `${ev.priorityAction.cropIcono} ${ev.priorityAction.cropNombre}: ${ev.priorityAction.nombre}`
-    : "Todos los cultivos dentro de sus límites";
+    ? `${ev.priorityAction.cropNombre}: ${ev.priorityAction.nombre.toLowerCase()}`
+    : "Ningún cultivo en riesgo";
 
   els.kpiAnticipation.textContent =
-    s.anticipationHours != null ? `${s.anticipationHours} h` : "48+ h seguras";
+    s.anticipationHours != null ? `${s.anticipationHours} horas` : "Sin riesgo";
   els.kpiAnticipationSub.textContent =
     ev.priorityAction && ev.priorityAction.horaInicioLima
-      ? `Inicio estimado: ${ev.priorityAction.horaInicioLima}`
-      : "Sin cruce de umbrales en el horizonte";
+      ? `Empieza ${ev.priorityAction.horaInicioLima}`
+      : `en las próximas ${state.horas} h`;
 
-  els.kpiCropsRatio.textContent = `${s.cropsRed + s.cropsAmber} en alerta / ${s.cropsGreen} OK`;
-  els.kpiCropsSub.textContent = `${s.cropsRed} críticos · ${s.cropsAmber} preventivos · ${s.cropsTotal} total`;
+  els.kpiCropsRatio.textContent = `${s.cropsRed + s.cropsAmber} de ${s.cropsTotal}`;
+  els.kpiCropsSub.textContent =
+    s.cropsRed + s.cropsAmber === 0
+      ? "todos bien"
+      : [s.cropsRed ? `${s.cropsRed} en peligro` : "", s.cropsAmber ? `${s.cropsAmber} con cuidado` : ""]
+          .filter(Boolean)
+          .join(" · ");
 
   const diffSign = s.gapTempMinC > 0 ? "+" : "";
-  els.kpiGap.textContent = `${diffSign}${s.gapTempMinC} °C (T_min)`;
-  els.kpiGapSub.textContent = `DEM ${loc.elevationM} m vs GFS ${loc.elevation27M} m (${loc.elevationDiffM >= 0 ? "+" : ""}${loc.elevationDiffM} m)`;
+  els.kpiGap.textContent = `${diffSign}${s.gapTempMinC} °C`;
+  els.kpiGapSub.textContent = "de diferencia en la temperatura mínima";
 
   els.gapCallout.innerHTML =
-    `<strong>¿Por qué falla el pronóstico de 27 km aquí?</strong><br>` +
-    `GFS (27 km) ve un relieve promediado de <b>${loc.elevation27M} m</b> (T_min <b>${s.tMin27k} °C</b>), ` +
-    `mientras tu chacra a 3 km está a <b>${loc.elevationM} m</b> (T_min real <b>${s.tMin3k} °C</b>, T_max <b>${s.tMax3k} °C</b>).`;
+    `El pronóstico general cree que tu zona está a <b>${loc.elevation27M} m</b> (mínima ${s.tMin27k} °C). ` +
+    `Tu chacra está a <b>${loc.elevationM} m</b>: mínima <b>${s.tMin3k} °C</b>, máxima <b>${s.tMax3k} °C</b>.`;
 
   els.lblHoras.textContent = String(state.horas);
   els.priorityBanner.className = `priority-banner level-${s.overallLevel}`;
   if (ev.priorityAction) {
     const pa = ev.priorityAction;
     els.priorityBanner.innerHTML =
-      `⚡ Prioridad hoy: <b>${pa.cropIcono} ${pa.cropNombre}</b> entra en <b>${pa.icono} ${pa.nombre}</b> (${pa.subtipo}, ${pa.valorExtremo}) a partir de <b>${pa.horaInicioLima}</b>. 👉 <i>${pa.accion}</i>`;
+      `<b>${pa.accion}</b><br>${pa.cropNombre}: ${pa.nombre.toLowerCase()} (${pa.subtipo}, ${pa.valorExtremo}) desde ${pa.horaInicioLima}.`;
   } else {
     els.priorityBanner.innerHTML =
-      `✅ Ninguno de tus ${s.cropsTotal} cultivos rompe sus límites configurados en las próximas ${state.horas} horas.`;
+      `Tus ${s.cropsTotal} cultivos están dentro de sus límites. Sigue con el cuidado de rutina.`;
   }
 
-  const rowsHtml = ev.cropsEvaluated
+  els.riskMatrixWrap.innerHTML = ev.cropsEvaluated
     .map((c) => {
-      const cells = ["helada", "calor", "viento", "rancha", "nevada"]
+      const lvl = c.nivelGeneral || "verde";
+      const rp = c.riesgoPrincipal;
+      const status =
+        lvl !== "verde" && rp ? `${LEVEL_WORD[lvl]}: ${rp.nombre.toLowerCase()}` : "Bien, sin riesgos";
+      const risks = Object.keys(RISK_LABELS)
         .map((rk) => {
           const r = c.riesgos[rk];
+          if (!r) return "";
           const detail = r.horaInicioLima ? `${r.valorExtremo} · ${r.horaInicioLima}` : r.valorExtremo;
-          return `<td>
-            <div class="risk-cell ${r.nivel}">
-              ${r.nivel === "rojo" ? "🔴" : r.nivel === "ambar" ? "🟠" : "🟢"} ${r.subtipo}
-              <small>${detail} (límite ${r.umbralTxt})</small>
-            </div>
-          </td>`;
+          return `<li class="risk-cell ${r.nivel}">
+            ${RISK_LABELS[rk]}: ${LEVEL_WORD[r.nivel] || ""}${r.nivel !== "verde" ? ` (${r.subtipo})` : ""}
+            <small>${detail} · límite ${r.umbralTxt}</small>
+          </li>`;
         })
         .join("");
 
-      return `<tr>
-        <td>
-          <strong>${c.icono} ${c.nombre}</strong>
-          <div style="font-size:11px; color:var(--muted);">
-            ${c.etapa} · ${c.coberturaLabel}<br>
-            <span class="${c.isModified ? "badge-custom" : "badge-default"}">${c.isModified ? "Límite Modificado" : "Default"}</span>
+      return `<details class="crop-card ${lvl}"${lvl === "rojo" ? " open" : ""}>
+        <summary>
+          <span class="crop-icon" aria-hidden="true">${c.icono}</span>
+          <span class="crop-main">
+            <span class="crop-name">${c.nombre}</span>
+            <span class="crop-status">${status}</span>
+          </span>
+          <span class="crop-more">Ver</span>
+        </summary>
+        <div class="crop-body">
+          <div class="crop-meta">
+            ${c.etapa} · ${c.coberturaLabel}
+            ${c.isModified ? ' · <span class="badge-custom">Límites cambiados</span>' : ""}
           </div>
-        </td>
-        ${cells}
-      </tr>`;
+          <ul class="risk-list">${risks}</ul>
+        </div>
+      </details>`;
     })
     .join("");
 
-  els.riskMatrixWrap.innerHTML = `
-    <table class="risk-table">
-      <thead>
-        <tr>
-          <th>Verdura / Fruta</th>
-          <th>❄️ Heladas</th>
-          <th>☀️ Golpe de Calor</th>
-          <th>💨 Viento Fuerte</th>
-          <th>🍄 Hongos / Rancha</th>
-          <th>🌨️ Nevada Altura</th>
-        </tr>
-      </thead>
-      <tbody>${rowsHtml}</tbody>
-    </table>`;
+  if (els.sumCrops) {
+    const alertCount = s.cropsRed + s.cropsAmber;
+    els.sumCrops.textContent =
+      alertCount === 0 ? `${s.cropsTotal} cultivos, todos bien` : `${alertCount} de ${s.cropsTotal} necesitan atención`;
+  }
 
   if (!state.chartCropId || !ev.cropsEvaluated.some((c) => c.cropId === state.chartCropId)) {
     state.chartCropId = ev.cropsEvaluated[0] ? ev.cropsEvaluated[0].cropId : null;
@@ -521,12 +548,12 @@ function renderChart() {
   const thLines = [];
   if (crop) {
     if (vKey === "tC") {
-      thLines.push({ val: crop.thresholds.tmin_c, color: "#1d4ed8", label: `Límite Helada (${crop.thresholds.tmin_c}°C)` });
-      thLines.push({ val: crop.thresholds.tmax_c, color: "#dc2626", label: `Límite Calor (${crop.thresholds.tmax_c}°C)` });
+      thLines.push({ val: crop.thresholds.tmin_c, color: "#3f6c8a", label: `Helada (${crop.thresholds.tmin_c}°C)` });
+      thLines.push({ val: crop.thresholds.tmax_c, color: "#a9452a", label: `Calor (${crop.thresholds.tmax_c}°C)` });
     } else if (vKey === "rh") {
-      thLines.push({ val: crop.thresholds.rh_max, color: "#7c3aed", label: `Límite Rancha (${crop.thresholds.rh_max}%)` });
+      thLines.push({ val: crop.thresholds.rh_max, color: "#6d5a8a", label: `Rancha (${crop.thresholds.rh_max}%)` });
     } else if (vKey === "wind") {
-      thLines.push({ val: crop.thresholds.viento_max, color: "#d97706", label: `Límite Viento (${crop.thresholds.viento_max} m/s)` });
+      thLines.push({ val: crop.thresholds.viento_max, color: "#a8741f", label: `Viento (${crop.thresholds.viento_max} m/s)` });
     }
   }
 
@@ -547,10 +574,10 @@ function renderChart() {
   const xOf = (i) => pad.left + (i / Math.max(1, s3.length - 1)) * plotW;
   const yOf = (v) => pad.top + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
 
-  ctx.strokeStyle = "#e4ebe6";
+  ctx.strokeStyle = "#ebe4d6";
   ctx.lineWidth = 1;
-  ctx.fillStyle = "#5a6d61";
-  ctx.font = "11px Segoe UI, sans-serif";
+  ctx.fillStyle = "#6b6358";
+  ctx.font = "13px Segoe UI, sans-serif";
   for (let k = 0; k <= 4; k++) {
     const val = yMin + (k / 4) * (yMax - yMin);
     const y = yOf(val);
@@ -578,13 +605,13 @@ function renderChart() {
     ctx.lineTo(W - pad.right, y);
     ctx.stroke();
     ctx.fillStyle = th.color;
-    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.font = "bold 13px Segoe UI, sans-serif";
     ctx.fillText(th.label, pad.left + 8, Math.max(14, y - 5));
     ctx.restore();
   });
 
   ctx.save();
-  ctx.strokeStyle = "#7a8c81";
+  ctx.strokeStyle = "#9a8f7e";
   ctx.setLineDash([6, 4]);
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -598,7 +625,7 @@ function renderChart() {
   ctx.restore();
 
   ctx.save();
-  ctx.strokeStyle = "#146c43";
+  ctx.strokeStyle = "#4f6b3a";
   ctx.lineWidth = 2.8;
   ctx.beginPath();
   vals3.forEach((v, i) => {
@@ -610,20 +637,6 @@ function renderChart() {
   ctx.stroke();
   ctx.restore();
 
-  ctx.fillStyle = "#146c43";
-  ctx.fillRect(W - 295, 6, 14, 4);
-  ctx.fillStyle = "#15241b";
-  ctx.font = "11px Segoe UI, sans-serif";
-  ctx.fillText("ChacraEscudo 3 km", W - 275, 12);
-
-  ctx.strokeStyle = "#7a8c81";
-  ctx.setLineDash([4, 3]);
-  ctx.beginPath();
-  ctx.moveTo(W - 150, 8);
-  ctx.lineTo(W - 134, 8);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillText("GFS 27 km", W - 128, 12);
 }
 
 function renderActionsPanel() {
@@ -633,18 +646,18 @@ function renderActionsPanel() {
 
   const alertCrops = ev.cropsEvaluated.filter((c) => c.nivelGeneral !== "verde" && c.riesgoPrincipal);
   if (alertCrops.length === 0) {
-    els.actionChecklist.innerHTML = `<div class="action-item"><span>✅ Sin acciones de emergencia requeridas hoy. Mantener monitoreo rutinario.</span></div>`;
+    els.actionChecklist.innerHTML = `<div class="action-item"><span>Nada urgente hoy. Sigue con el cuidado de rutina.</span></div>`;
   } else {
     els.actionChecklist.innerHTML = alertCrops
-      .map((c) => {
+      .map((c, i) => {
         const rp = c.riesgoPrincipal;
         const text = `${c.nombre}: ${rp.accion}`;
-        return `<div class="action-item">
+        return `<div class="action-item${i >= MAX_VISIBLE_ACTIONS ? " is-extra" : ""}">
           <div>
-            <strong>${c.icono} ${c.nombre} · ${rp.icono} ${rp.nombre}</strong>
-            <div style="font-size:11.5px; color:var(--muted);">${rp.accion}</div>
+            <strong>${rp.accion}</strong>
+            <div class="action-detail">${c.icono} ${c.nombre} · ${rp.nombre.toLowerCase()}</div>
           </div>
-          <button class="btn btn-secondary btn-sm btn-quick-log" data-msg="${text.replace(/"/g, "&quot;")}">✔ Aplicado</button>
+          <button class="btn btn-secondary btn-sm btn-quick-log" data-msg="${text.replace(/"/g, "&quot;")}">Ya lo hice</button>
         </div>`;
       })
       .join("");
@@ -654,17 +667,28 @@ function renderActionsPanel() {
     });
   }
 
+  const extra = Math.max(0, alertCrops.length - MAX_VISIBLE_ACTIONS);
+  els.actionChecklist.classList.remove("show-all");
+  if (els.btnMoreActions) {
+    els.btnMoreActions.classList.toggle("hidden", extra === 0);
+    els.btnMoreActions.textContent = `Ver ${extra} ${extra === 1 ? "acción" : "acciones"} más`;
+  }
+  if (els.sumActions) {
+    const n = alertCrops.length;
+    els.sumActions.textContent = n === 0 ? "Nada urgente" : n === 1 ? "1 acción recomendada" : `${n} acciones recomendadas`;
+  }
+
   const logs = farm.accionesLog || [];
   els.actionsLog.innerHTML = logs.length
     ? logs
         .map(
           (l) => `<div class="log-entry">
-            <strong>${l.usuario}</strong> · <span style="color:var(--muted);">${new Date(l.fecha).toLocaleString("es-PE")}</span><br>
+            <strong>${l.usuario}</strong> · <span class="log-date">${new Date(l.fecha).toLocaleString("es-PE")}</span><br>
             ${l.detalle}
           </div>`
         )
         .join("")
-    : `<div class="help-text">Aún no se han registrado acciones ejecutadas en campo.</div>`;
+    : `<div class="help-text">Todavía no anotaste nada.</div>`;
 }
 
 function renderBulletin() {
@@ -681,14 +705,14 @@ function showToast(msg) {
 }
 
 async function loadForecast(refresh = false) {
-  els.sourceBanner.textContent = "Descargando / calculando mapa de microclima a 3 km...";
+  els.sourceBanner.textContent = "Calculando el pronóstico para tu zona…";
   const data = await api(
     `/api/pronostico?scenario=${encodeURIComponent(state.scenario)}&horas=${state.horas}&refresh=${refresh ? 1 : 0}`
   );
   state.forecast = data;
-  els.engineBadge.textContent = `⚡ Inferencia 3 km: ${data.inferenceMs} ms`;
+  els.engineBadge.textContent = `Modelo 3 km calculado en ${data.inferenceMs} ms`;
   els.sourceBanner.innerHTML = `
-    <span><strong>Fuente GFS:</strong> ${data.sourceLabel} · <strong>Backend:</strong> ${data.usedBackend}</span>
+    <span>Fuente: ${data.sourceLabel} · Motor: ${data.usedBackend}</span>
     <span>Horizonte: ${data.horas} h · Actualizado: ${new Date(data.fetchedAt).toLocaleTimeString("es-PE")}</span>`;
   renderMaps();
 }
@@ -725,7 +749,7 @@ async function saveCurrentFarm() {
   state.draftFarm = cloneFarm(res.chacra);
   renderFarmSidebar();
   await evaluateCurrentFarm();
-  showToast("✅ Chacra y umbrales guardados en disco.");
+  showToast("Cambios guardados.");
 }
 
 async function logFieldAction(detalle) {
@@ -741,7 +765,7 @@ async function logFieldAction(detalle) {
   const idx = state.chacras.findIndex((c) => c.id === res.chacra.id);
   if (idx >= 0) state.chacras[idx] = res.chacra;
   renderActionsPanel();
-  showToast("✅ Acción registrada en la bitácora.");
+  showToast("Anotado en tu cuaderno.");
 }
 
 function attachMapEvents(canvas) {
@@ -783,7 +807,7 @@ function attachMapEvents(canvas) {
     state.draftFarm.col = c;
     state.draftFarm.localidad = `Celda Áncash (${r}, ${c})`;
     evaluateCurrentFarm();
-    showToast("📍 Ubicación actualizada en el mapa (guarda para persistir).");
+    showToast("Chacra movida en el mapa. Guarda para conservarla.");
   });
 }
 
@@ -868,7 +892,7 @@ async function init() {
 
   els.btnCopyBulletin.addEventListener("click", async () => {
     await navigator.clipboard.writeText(els.bulletinText.value);
-    showToast("📋 Boletín copiado al portapapeles.");
+    showToast("Mensaje copiado.");
   });
 
   els.btnLogAction.addEventListener("click", () => {
@@ -895,7 +919,7 @@ async function init() {
         state.draftFarm = cloneFarm(res.chacra);
         renderFarmSidebar();
         await evaluateCurrentFarm();
-        showToast("✅ Ubicación confirmada y chacra creada.");
+        showToast("Chacra creada.");
       }
     });
   };
@@ -922,7 +946,7 @@ async function init() {
           state.draftFarm = cloneFarm(res.chacra);
           renderFarmSidebar();
           await evaluateCurrentFarm();
-          showToast("✅ Datos y ubicación de la chacra actualizados.");
+          showToast("Chacra actualizada.");
         },
         onDelete: async (farmId) => {
           if (state.chacras.length <= 1) {
@@ -934,7 +958,7 @@ async function init() {
           state.draftFarm = cloneFarm(state.chacras[0]);
           renderFarmSidebar();
           await evaluateCurrentFarm();
-          showToast("🗑️ Chacra eliminada.");
+          showToast("Chacra borrada.");
         }
       });
     });
@@ -969,6 +993,23 @@ async function init() {
     await evaluateCurrentFarm();
   });
 
+  if (els.btnMoreActions) {
+    els.btnMoreActions.addEventListener("click", () => {
+      els.actionChecklist.classList.add("show-all");
+      els.btnMoreActions.classList.add("hidden");
+    });
+  }
+
+  // El minimapa Leaflet vive en una sección plegada: recalcular tamaño al abrirla.
+  if (els.secFarm) {
+    els.secFarm.addEventListener("toggle", () => {
+      if (els.secFarm.open && miniMapState.map) {
+        miniMapState.map.invalidateSize();
+        if (state.draftFarm) renderFarmMiniMap(state.draftFarm);
+      }
+    });
+  }
+
   attachMapEvents(els.canvas3k);
   attachMapEvents(els.canvas27k);
 
@@ -983,5 +1024,7 @@ async function init() {
 
 init().catch((err) => {
   console.error(err);
-  els.sourceBanner.textContent = `Error inicializando ChacraEscudo 3K: ${err.message}`;
+  els.sourceBanner.textContent = `Error al iniciar ChacraEscudo: ${err.message}`;
+  els.kpiOverall.textContent = "Sin datos";
+  els.kpiPrioritySub.textContent = "No se pudo cargar el pronóstico. Revisa tu conexión y toca Actualizar.";
 });

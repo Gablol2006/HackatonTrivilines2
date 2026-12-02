@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ChacraEscudo 3K · Monitor Agroclimático Multi-Riesgo (Áncash)</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -72,24 +73,23 @@
           <label for="farmSelect">Chacra guardada</label>
           <div class="row-gap">
             <select id="farmSelect"></select>
-            <button id="btnDeleteFarm" class="btn btn-ghost btn-sm" title="Eliminar chacra actual">🗑️</button>
+            <button id="btnEditFarm" type="button" class="btn btn-secondary btn-sm" title="Editar datos, ubicación o borrar chacra">✏️ Editar</button>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="farmName">Nombre de la chacra</label>
-            <input type="text" id="farmName" />
+        <div class="farm-summary-static" id="farmSummaryStatic">
+          <div>
+            <span class="static-label">Nombre de la chacra</span>
+            <strong id="farmNameStatic">--</strong>
           </div>
-          <div class="form-group">
-            <label for="farmFarmer">Agricultor / Cooperativa</label>
-            <input type="text" id="farmFarmer" />
+          <div>
+            <span class="static-label">Agricultor / Cooperativa</span>
+            <strong id="farmFarmerStatic">--</strong>
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="presetSelect">Ubicación rápida en Áncash (o clic en el mapa 3 km)</label>
-          <select id="presetSelect"></select>
+        <div class="minimap-wrap">
+          <div id="farmMiniMap" class="farm-minimap" aria-label="Vista previa de ubicación en mapa"></div>
         </div>
 
         <div class="location-chip" id="locationChip">
@@ -98,7 +98,7 @@
 
         <div class="form-group" style="margin-top: 12px;">
           <label>Verduras, tubérculos y frutas sembradas</label>
-          <div id="cropPicker" class="crop-picker"></div>
+          <div id="cropPicker" class="crop-picker readonly" aria-readonly="true"></div>
         </div>
       </section>
 
@@ -272,6 +272,88 @@
     </div>
   </div>
 
+
+  <!-- Modal Bienvenida / Ubicación Interactiva (Leaflet + GPS + Open-Meteo Geocoding) -->
+  <div id="onbModal" class="modal onb-modal hidden" role="dialog" aria-modal="true" aria-labelledby="onbTitle">
+    <div class="onb-card">
+      <div class="onb-head">
+        <div>
+          <h2 id="onbTitle">🌾 Bienvenido a ChacraEscudo 3K</h2>
+          <p id="onbSubtitle" class="help-text" style="margin:2px 0 0;">Indícanos dónde está tu chacra para activar alertas a 3 km.</p>
+        </div>
+        <div class="row-gap">
+          <button id="onbSkip" type="button" class="btn btn-ghost btn-sm">Explorar demo sin registrar</button>
+          <button id="onbClose" type="button" class="btn btn-ghost btn-sm hidden" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+
+      <div class="onb-body">
+        <div class="onb-controls">
+          <button id="onbGpsBtn" type="button" class="btn btn-primary btn-block">
+            🛰️ Usar mi ubicación actual (GPS)
+          </button>
+
+          <div class="onb-section">
+            <label for="onbSearch">Buscar pueblo, distrito o provincia (Perú)</label>
+            <div class="row-gap">
+              <input type="text" id="onbSearch" placeholder="Ej: Carhuaz, Yungay, Chavín, Catac..." />
+              <button id="onbSearchBtn" type="button" class="btn btn-secondary btn-sm">Buscar</button>
+            </div>
+            <div id="onbResults" class="onb-results"></div>
+          </div>
+
+          <div class="onb-section">
+            <label>O escribe tus coordenadas (Latitud, Longitud)</label>
+            <div class="onb-coords-row">
+              <input type="text" id="onbLat" placeholder="Lat: -9.2800" />
+              <input type="text" id="onbLon" placeholder="Lon: -77.6400" />
+              <button id="onbManualBtn" type="button" class="btn btn-secondary btn-sm">Ubicar</button>
+            </div>
+          </div>
+
+          <div class="onb-section">
+            <label>Zonas agrícolas rápidas en Áncash</label>
+            <div id="onbPresets" class="onb-presets"></div>
+          </div>
+
+          <div id="onbFarmFields" class="onb-section">
+            <div class="grid-2">
+              <div class="form-group" style="margin-bottom:6px;">
+                <label for="onbFarmName">Nombre de tu chacra</label>
+                <input type="text" id="onbFarmName" placeholder="Ej: Parcela Santa Rosa" />
+              </div>
+              <div class="form-group" style="margin-bottom:6px;">
+                <label for="onbFarmer">Agricultor / Técnico</label>
+                <input type="text" id="onbFarmer" placeholder="Ej: Rosa Huamán" />
+              </div>
+            </div>
+            <label>¿Qué tienes sembrado? (elige 1 o más)</label>
+            <div id="onbCrops" class="crop-picker" style="margin-top:4px;"></div>
+          </div>
+        </div>
+
+        <div class="onb-map-col">
+          <div class="onb-map-hint">
+            Haz <strong>clic en el mapa</strong> o <strong>arrastra el marcador</strong> para confirmar el punto exacto. El recuadro verde muestra la cobertura del modelo 3 km y el cuadro naranja tu celda de 3×3 km.
+          </div>
+          <div id="onbMap" class="onb-map"></div>
+          <div id="onbStatus" class="onb-status info">Elige una opción para ubicar tu chacra.</div>
+          <div id="onbInfo" class="onb-info"></div>
+        </div>
+      </div>
+
+      <div class="onb-foot">
+        <span class="onb-credit">Mapas: OpenTopoMap / OpenStreetMap · Geocoding y Elevación: Open-Meteo (100% gratuito, sin API key)</span>
+        <div class="row-gap">
+          <button id="onbDelete" type="button" class="btn btn-danger hidden">🗑️ Borrar chacra</button>
+          <button id="onbConfirm" type="button" class="btn btn-primary" disabled>✅ Confirmar ubicación</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="onboarding.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

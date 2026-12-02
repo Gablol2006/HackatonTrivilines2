@@ -2,6 +2,8 @@
 
 const fs = require("fs");
 const path = require("path");
+const dns = require("dns");
+if (dns.setDefaultResultOrder) dns.setDefaultResultOrder("ipv4first");
 const { GFS_LATS, GFS_LONS } = require("./ancash_dem");
 
 const OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast";
@@ -91,10 +93,10 @@ function buildScenarioGfsGrid(scenarioId = "helada_negra", forecastHours = 48) {
       windAmp: 2.8
     },
     calor_viento: {
-      tBaseC: 17.8,
-      tAmp: 7.4,
-      rhBase: 40,
-      rhAmp: 14,
+      tBaseC: 14.5,
+      tAmp: 6.2,
+      rhBase: 38,
+      rhAmp: 13,
       uBase: -4.2,
       vBase: 2.6,
       windAmp: 3.8
@@ -147,7 +149,7 @@ function buildScenarioGfsGrid(scenarioId = "helada_negra", forecastHours = 48) {
           tC -= 2.2;
         }
         if (scenarioId === "calor_viento" && localHour >= 11 && localHour <= 16) {
-          tC += 1.6;
+          tC += 0.7;
         }
 
         let rh =
@@ -178,7 +180,7 @@ function buildScenarioGfsGrid(scenarioId = "helada_negra", forecastHours = 48) {
   return { X, times };
 }
 
-async function fetchChunk(lats, lons, pastHours, forecastHours) {
+async function fetchChunk(lats, lons, pastHours, forecastHours, retries = 2) {
   const params = new URLSearchParams({
     latitude: lats.join(","),
     longitude: lons.join(","),
@@ -191,18 +193,30 @@ async function fetchChunk(lats, lons, pastHours, forecastHours) {
   });
 
   const url = `${OPEN_METEO_URL}?${params.toString()}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    if (!res.ok) {
-      throw new Error(`Open-Meteo HTTP ${res.status}`);
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const res = await fetch(url, { signal: controller.signal });
+      if (res.status === 429 || res.status >= 500) {
+        throw new Error(`Open-Meteo HTTP ${res.status}`);
+      }
+      if (!res.ok) {
+        throw new Error(`Open-Meteo HTTP ${res.status}`);
+      }
+      const json = await res.json();
+      return Array.isArray(json) ? json : [json];
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      }
+    } finally {
+      clearTimeout(timer);
     }
-    const json = await res.json();
-    return Array.isArray(json) ? json : [json];
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastErr || new Error("Open-Meteo no respondió");
 }
 
 async function fetchLiveOpenMeteoGfs(forecastHours = 48, pastHours = 2, forceRefresh = false, cacheMaxAgeHours = 2.0) {
@@ -238,15 +252,26 @@ async function fetchLiveOpenMeteoGfs(forecastHours = 48, pastHours = 2, forceRef
   const pointSeries = new Map();
   let rawTimes = null;
 
+  const slices = [];
   for (let i = 0; i < pts.length; i += chunk) {
-    const sub = pts.slice(i, i + chunk);
-    const items = await fetchChunk(
-      sub.map((p) => p.lat),
-      sub.map((p) => p.lon),
-      pastHours,
-      forecastHours
+    slices.push(pts.slice(i, i + chunk));
+  }
+  for (let sIdx = 0; sIdx < slices.length; sIdx += 2) {
+    const batch = slices.slice(sIdx, sIdx + 2);
+    const results = await Promise.all(
+      batch.map((sub) =>
+        fetchChunk(
+          sub.map((p) => p.lat),
+          sub.map((p) => p.lon),
+          pastHours,
+          forecastHours
+        )
+      )
     );
-    for (let k = 0; k < sub.length; k++) {
+    for (let b = 0; b < batch.length; b++) {
+      const sub = batch[b];
+      const items = results[b];
+      for (let k = 0; k < sub.length; k++) {
       const pt = sub[k];
       const hourly = items[k] && items[k].hourly;
       if (!hourly) throw new Error("Respuesta Open-Meteo incompleta");
@@ -270,7 +295,8 @@ async function fetchLiveOpenMeteoGfs(forecastHours = 48, pastHours = 2, forceRef
           Number((-ws * Math.cos(rad)).toFixed(2))
         ];
       });
-      pointSeries.set(`${pt.r},${pt.c}`, rows);
+        pointSeries.set(`${pt.r},${pt.c}`, rows);
+      }
     }
   }
 

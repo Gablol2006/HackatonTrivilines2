@@ -3,157 +3,181 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ChacraEscudo 3K · Monitor Agroclimático Multi-Riesgo (Áncash)</title>
+  <meta name="theme-color" content="#fffdf8" />
+  <title>ChacraEscudo · Alertas para tu chacra (Áncash)</title>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo">🌾</div>
-      <div>
-        <h1>ChacraEscudo <span class="badge-3k">3K</span></h1>
-        <p class="subtitle">Monitor Agroclimático a 3 km · Cordillera Blanca &amp; Sierra de Áncash</p>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">🌾</span>
+        <h1>ChacraEscudo</h1>
       </div>
-    </div>
-
-    <div class="topbar-controls">
-      <label class="control-pill">
-        <span>Fuente / Escenario</span>
-        <select id="scenarioSelect"></select>
-      </label>
-      <label class="control-pill">
-        <span>Horizonte</span>
-        <select id="horizonSelect">
-          <option value="24">24 horas</option>
-          <option value="48" selected>48 horas</option>
-        </select>
-      </label>
-      <button id="btnRefresh" class="btn btn-secondary" title="Actualizar datos GFS">🔄 Actualizar</button>
-      <div class="engine-badge" id="engineBadge">⚡ Motor 3 km: cargando...</div>
+      <button id="btnRefresh" class="btn btn-ghost btn-sm" title="Traer el pronóstico más reciente">Actualizar</button>
+      <div class="topbar-farm">
+        <select id="farmSelect" aria-label="Elegir chacra"></select>
+        <button id="btnNewFarm" class="btn btn-secondary btn-sm" title="Registrar otra chacra">+ Nueva</button>
+      </div>
     </div>
   </header>
 
-  <div id="sourceBanner" class="source-banner"></div>
-
-  <!-- KPI Ribbon -->
-  <section class="kpi-grid" aria-label="Resumen de impacto">
-    <article class="kpi-card" id="kpiStatusCard">
-      <div class="kpi-label">Estado General de Mi Chacra</div>
-      <div class="kpi-value" id="kpiOverall">--</div>
-      <div class="kpi-sub" id="kpiPrioritySub">Evaluando cultivos...</div>
-    </article>
-    <article class="kpi-card">
-      <div class="kpi-label">Anticipación Efectiva</div>
-      <div class="kpi-value" id="kpiAnticipation">--</div>
-      <div class="kpi-sub" id="kpiAnticipationSub">Ventana previa al primer cruce</div>
-    </article>
-    <article class="kpi-card">
-      <div class="kpi-label">Cultivos en Riesgo vs. Seguros</div>
-      <div class="kpi-value" id="kpiCropsRatio">--</div>
-      <div class="kpi-sub" id="kpiCropsSub">Evaluación simultánea de 5 amenazas</div>
-    </article>
-    <article class="kpi-card">
-      <div class="kpi-label">Brecha 27 km (GFS) vs. 3 km (DEM)</div>
-      <div class="kpi-value" id="kpiGap">--</div>
-      <div class="kpi-sub" id="kpiGapSub">Diferencia de microclima local</div>
-    </article>
-  </section>
-
-  <main class="layout">
-    <!-- Columna Izquierda: Mini-registro y Umbrales Modificables -->
-    <aside class="sidebar">
-      <section class="panel">
-        <div class="panel-header">
-          <h2>🏡 Mi Chacra (Registro Local)</h2>
-          <button id="btnNewFarm" class="btn btn-primary btn-sm">+ Nueva</button>
+  <main class="page">
+    <!-- 1. Estado de hoy -->
+    <section class="today" aria-label="Estado de tu chacra hoy">
+      <p class="today-label">Tu chacra en las próximas <span id="lblHoras">48</span> horas</p>
+      <article class="kpi-card" id="kpiStatusCard">
+        <div class="kpi-value" id="kpiOverall">Cargando…</div>
+        <div class="kpi-sub" id="kpiPrioritySub">Revisando tus cultivos…</div>
+      </article>
+      <div id="priorityBanner" class="priority-banner"></div>
+      <div class="today-facts">
+        <div class="fact">
+          <div class="fact-label">Tiempo para prepararte</div>
+          <div class="fact-value" id="kpiAnticipation">--</div>
+          <div class="fact-sub" id="kpiAnticipationSub"></div>
         </div>
+        <div class="fact">
+          <div class="fact-label">Cultivos en alerta</div>
+          <div class="fact-value" id="kpiCropsRatio">--</div>
+          <div class="fact-sub" id="kpiCropsSub"></div>
+        </div>
+      </div>
+    </section>
 
-        <div class="form-group">
-          <label for="farmSelect">Chacra guardada</label>
-          <div class="row-gap">
-            <select id="farmSelect"></select>
-            <button id="btnEditFarm" type="button" class="btn btn-secondary btn-sm" title="Editar datos, ubicación o borrar chacra">✏️ Editar</button>
+    <!-- 2. Qué hacer hoy -->
+    <details class="section" id="secActions" open>
+      <summary>
+        <span class="sum-icon" aria-hidden="true">✅</span>
+        <span class="sum-text">
+          <span class="sum-title">Qué hacer hoy</span>
+          <span class="sum-hint" id="sumActions"></span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <div id="actionChecklist" class="action-checklist"></div>
+        <button type="button" id="btnMoreActions" class="btn-link hidden">Ver todas las acciones</button>
+
+        <details class="sub">
+          <summary>Lo que ya hice (cuaderno de campo)</summary>
+          <div class="row-gap" style="margin-top: 8px;">
+            <input type="text" id="customActionInput" placeholder="Ej: Regué la papa a las 8 pm" />
+            <button id="btnLogAction" class="btn btn-secondary btn-sm">Anotar</button>
+          </div>
+          <div id="actionsLog" class="actions-log"></div>
+        </details>
+      </div>
+    </details>
+
+    <!-- 3. Tus cultivos -->
+    <details class="section" id="secCrops" open>
+      <summary>
+        <span class="sum-icon" aria-hidden="true">🌱</span>
+        <span class="sum-text">
+          <span class="sum-title">Tus cultivos</span>
+          <span class="sum-hint" id="sumCrops"></span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <p class="help-text">Toca un cultivo para ver el detalle de helada, calor, viento, rancha y nevada.</p>
+        <div class="legend-pills">
+          <span class="pill-green">Bien</span>
+          <span class="pill-amber">Cuidado</span>
+          <span class="pill-red">Peligro</span>
+        </div>
+        <div id="riskMatrixWrap" class="crop-list"></div>
+      </div>
+    </details>
+
+    <!-- 4. Boletín -->
+    <details class="section" id="secBulletin">
+      <summary>
+        <span class="sum-icon" aria-hidden="true">📣</span>
+        <span class="sum-text">
+          <span class="sum-title">Avisar a la comunidad</span>
+          <span class="sum-hint">Mensaje para WhatsApp o radio</span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <div class="layer-tabs" id="bulletinTabs">
+          <button class="tab-btn active" data-lang="es">Español</button>
+          <button class="tab-btn" data-lang="qu">Quechua</button>
+        </div>
+        <textarea id="bulletinText" class="bulletin-box" rows="8" readonly></textarea>
+        <button id="btnCopyBulletin" class="btn btn-primary btn-block" style="margin-top: 10px;">Copiar mensaje</button>
+      </div>
+    </details>
+
+    <h2 class="section-group-title">Más información</h2>
+
+    <!-- 5. Pronóstico por hora -->
+    <details class="section" id="secChart">
+      <summary>
+        <span class="sum-icon" aria-hidden="true">📈</span>
+        <span class="sum-text">
+          <span class="sum-title">Pronóstico por hora</span>
+          <span class="sum-hint">Temperatura, humedad y viento</span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <div class="chart-controls">
+          <select id="chartCropSelect" aria-label="Cultivo para comparar límites"></select>
+          <div class="layer-tabs" id="chartVarTabs">
+            <button class="tab-btn active" data-var="tC">Temperatura</button>
+            <button class="tab-btn" data-var="rh">Humedad</button>
+            <button class="tab-btn" data-var="wind">Viento</button>
           </div>
         </div>
+        <div class="chart-wrap">
+          <canvas id="chartCanvas" width="880" height="300"></canvas>
+        </div>
+        <div class="chart-key">
+          <span><i class="key-line"></i>Tu chacra (3 km)</span>
+          <span><i class="key-line dashed"></i>Pronóstico general (27 km)</span>
+          <span>Línea punteada de color = límite del cultivo</span>
+        </div>
+      </div>
+    </details>
 
-        <div class="farm-summary-static" id="farmSummaryStatic">
-          <div>
-            <span class="static-label">Nombre de la chacra</span>
-            <strong id="farmNameStatic">--</strong>
-          </div>
-          <div>
-            <span class="static-label">Agricultor / Cooperativa</span>
-            <strong id="farmFarmerStatic">--</strong>
-          </div>
+    <!-- 6. Mapa del microclima -->
+    <details class="section" id="secMaps">
+      <summary>
+        <span class="sum-icon" aria-hidden="true">🗺️</span>
+        <span class="sum-text">
+          <span class="sum-title">Mapa del microclima</span>
+          <span class="sum-hint">Por qué tu chacra es distinta al pronóstico general</span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <div class="layer-tabs" id="layerTabs">
+          <button class="tab-btn active" data-layer="tmin">Frío (mín.)</button>
+          <button class="tab-btn" data-layer="tmax">Calor (máx.)</button>
+          <button class="tab-btn" data-layer="rhmax">Humedad</button>
+          <button class="tab-btn" data-layer="wmax">Viento</button>
+          <button class="tab-btn" data-layer="dem">Altura</button>
         </div>
 
-        <div class="minimap-wrap">
-          <div id="farmMiniMap" class="farm-minimap" aria-label="Vista previa de ubicación en mapa"></div>
-        </div>
-
-        <div class="location-chip" id="locationChip">
-          Celda (0, 0) · Altitud DEM: -- m
-        </div>
-
-        <div class="form-group" style="margin-top: 12px;">
-          <label>Verduras, tubérculos y frutas sembradas</label>
-          <div id="cropPicker" class="crop-picker readonly" aria-readonly="true"></div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-header">
-          <h2>🎚️ Límites por Cultivo</h2>
-          <span class="hint-tag">Human-in-the-loop #1</span>
-        </div>
-        <p class="help-text">
-          Cada cultivo carga sus límites agronómicos <strong>Default</strong>. Modifícalos si usas semilla tolerante, microtúnel o estás en floración, y guarda en tu perfil.
-        </p>
-
-        <div id="thresholdsEditor" class="thresholds-editor"></div>
-
-        <div class="sticky-save">
-          <button id="btnSaveFarm" class="btn btn-primary btn-block">💾 Guardar Mi Chacra y Umbrales</button>
-          <span id="saveToast" class="save-toast"></span>
-        </div>
-      </section>
-    </aside>
-
-    <!-- Columna Principal: Mapas, Semáforo, Curvas y Boletín -->
-    <div class="main-col">
-      <!-- Comparativa 27 km vs 3 km -->
-      <section class="panel">
-        <div class="panel-header wrap">
-          <div>
-            <h2>🗺️ Comparativa Espacial: 27 km (GFS Global) vs. 3 km (ChacraEscudo IA + DEM)</h2>
-            <p class="help-text">Haz clic en cualquier píxel del mapa de 3 km (70×35) para mover la chacra y recalcular riesgos al instante.</p>
-          </div>
-          <div class="layer-tabs" id="layerTabs">
-            <button class="tab-btn active" data-layer="tmin">❄️ T° Mínima</button>
-            <button class="tab-btn" data-layer="tmax">☀️ T° Máxima</button>
-            <button class="tab-btn" data-layer="rhmax">💧 Humedad Máx</button>
-            <button class="tab-btn" data-layer="wmax">💨 Viento Máx</button>
-            <button class="tab-btn" data-layer="dem">⛰️ Relieve DEM</button>
-          </div>
-        </div>
-
-        <div class="maps-compare">
-          <div class="map-box">
-            <div class="map-title">
-              <span>GFS Global (~27 km · 17×13)</span>
-              <span class="badge-muted">Promedia valles y nevados</span>
+        <div class="maps-layout">
+          <div class="maps-compare">
+            <div class="map-box">
+              <div class="map-title">General (27 km)<small>Pronóstico global GFS</small></div>
+              <canvas id="canvas27k" width="280" height="420"></canvas>
             </div>
-            <canvas id="canvas27k" width="280" height="420"></canvas>
-          </div>
-          <div class="map-box">
-            <div class="map-title">
-              <span>ChacraEscudo 3K (3×3 km · 70×35)</span>
-              <span class="badge-green">Microclima + Relieve DEM</span>
+            <div class="map-box">
+              <div class="map-title">Tu zona (3 km)<small>Con relieve real</small></div>
+              <canvas id="canvas3k" width="280" height="420"></canvas>
             </div>
-            <canvas id="canvas3k" width="280" height="420"></canvas>
           </div>
-          <div class="map-legend-col">
+
+          <div class="map-side">
+            <div class="gap-callout">
+              <div class="gap-fact">
+                <span class="kpi-value" id="kpiGap">--</span>
+                <span class="kpi-sub" id="kpiGapSub"></span>
+              </div>
+              <div id="gapCallout" style="margin-top: 6px;">Toca el mapa de 3 km para mover tu chacra.</div>
+            </div>
             <div class="legend-card">
               <h3 id="legendTitle">Escala</h3>
               <div class="legend-bar" id="legendBar"></div>
@@ -163,126 +187,136 @@
                 <span id="legendMax">--</span>
               </div>
             </div>
-            <div class="gap-callout" id="gapCallout">
-              Selecciona una chacra o haz clic en el mapa para ver la diferencia entre 27 km y 3 km.
-            </div>
             <div class="hover-readout" id="hoverReadout">
-              Pasa el cursor sobre el mapa para inspeccionar latitud, altitud y valor en 3 km vs 27 km.
+              Pasa el dedo o el cursor por el mapa para ver los valores de cada punto.
             </div>
           </div>
         </div>
-      </section>
+      </div>
+    </details>
 
-      <!-- Semáforo Multi-Riesgo por Verdura/Fruta -->
-      <section class="panel">
-        <div class="panel-header wrap">
+    <!-- 7. Mi chacra -->
+    <details class="section" id="secFarm">
+      <summary>
+        <span class="sum-icon" aria-hidden="true">🏡</span>
+        <span class="sum-text">
+          <span class="sum-title">Mi chacra</span>
+          <span class="sum-hint" id="sumFarm">Nombre, ubicación y cultivos</span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <div class="farm-summary-static" id="farmSummaryStatic">
           <div>
-            <h2>🚦 Semáforo Multi-Riesgo por Verdura / Fruta (Próximas <span id="lblHoras">48</span> h)</h2>
-            <p class="help-text">Evalúa simultáneamente Helada (Negra/Blanca/Advectiva), Golpe de Calor, Viento Fuerte, Hongos/Rancha y Nevada en altura.</p>
+            <span class="static-label">Chacra</span>
+            <strong id="farmNameStatic">--</strong>
           </div>
-          <div class="legend-pills">
-            <span class="pill-green">🟢 Seguro</span>
-            <span class="pill-amber">🟠 Preventivo</span>
-            <span class="pill-red">🔴 Crítico</span>
-          </div>
-        </div>
-
-        <div id="priorityBanner" class="priority-banner"></div>
-        <div id="riskMatrixWrap" class="risk-matrix-wrap"></div>
-      </section>
-
-      <!-- Curvas Horarias 3km vs 27km -->
-      <section class="panel">
-        <div class="panel-header wrap">
           <div>
-            <h2>📈 Evolución Horaria: Microclima 3 km vs. GFS 27 km (Hora de Perú)</h2>
-            <p class="help-text">Línea sólida = predicción a 3 km; línea punteada = GFS 27 km; bandas horizontales = umbrales del cultivo elegido.</p>
+            <span class="static-label">Agricultor</span>
+            <strong id="farmFarmerStatic">--</strong>
           </div>
-          <div class="row-gap wrap">
-            <select id="chartCropSelect"></select>
-            <div class="layer-tabs" id="chartVarTabs">
-              <button class="tab-btn active" data-var="tC">🌡️ Temp (°C)</button>
-              <button class="tab-btn" data-var="rh">💧 Humedad (%)</button>
-              <button class="tab-btn" data-var="wind">💨 Viento (m/s)</button>
-            </div>
-          </div>
-        </div>
-        <div class="chart-wrap">
-          <canvas id="chartCanvas" width="880" height="270"></canvas>
-        </div>
-      </section>
-
-      <!-- Plan de Acción Human-in-the-loop + Boletín WhatsApp / Quechua -->
-      <section class="grid-2-equal">
-        <div class="panel">
-          <div class="panel-header">
-            <h2>🧑‍🌾 Plan de Campo y Registro</h2>
-            <span class="hint-tag">Human-in-the-loop #2</span>
-          </div>
-          <p class="help-text">El agricultor o técnico decide qué medida preventiva ejecuta hoy y la registra para la cooperativa.</p>
-          <div id="actionChecklist" class="action-checklist"></div>
-          <div class="row-gap" style="margin-top: 10px;">
-            <input type="text" id="customActionInput" placeholder="Ej: Regué surcos de papa a las 20:00 h..." />
-            <button id="btnLogAction" class="btn btn-secondary btn-sm">Registrar</button>
-          </div>
-          <div id="actionsLog" class="actions-log"></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-header wrap">
-            <h2>📲 Boletín WhatsApp / Radio Comunal</h2>
-            <div class="layer-tabs" id="bulletinTabs">
-              <button class="tab-btn active" data-lang="es">Español</button>
-              <button class="tab-btn" data-lang="qu">Quechua Áncash</button>
-            </div>
+        <div class="minimap-wrap">
+          <div id="farmMiniMap" class="farm-minimap" aria-label="Ubicación de la chacra en el mapa"></div>
+        </div>
+        <div class="location-chip" id="locationChip"></div>
+
+        <span class="field-label">Sembrado</span>
+        <div id="cropPicker" class="crop-picker readonly" aria-readonly="true" style="margin-top: 4px;"></div>
+
+        <div class="farm-actions">
+          <button id="btnEditFarm" type="button" class="btn btn-secondary">Editar chacra</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- 8. Límites por cultivo -->
+    <details class="section" id="secThresholds">
+      <summary>
+        <span class="sum-icon" aria-hidden="true">⚙️</span>
+        <span class="sum-text">
+          <span class="sum-title">Ajustar límites de cultivos</span>
+          <span class="sum-hint">Para semilla resistente, malla o invernadero</span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <p class="help-text">
+          Cada cultivo trae límites recomendados. Cámbialos solo si usas semilla tolerante, cobertura, o el cultivo está en floración.
+        </p>
+        <div id="thresholdsEditor" class="thresholds-editor"></div>
+        <div class="sticky-save">
+          <button id="btnSaveFarm" class="btn btn-primary btn-block">Guardar cambios</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- 9. Ajustes técnicos -->
+    <details class="section" id="secTech">
+      <summary>
+        <span class="sum-icon" aria-hidden="true">🛠️</span>
+        <span class="sum-text">
+          <span class="sum-title">Ajustes técnicos</span>
+          <span class="sum-hint">Fuente de datos y horizonte</span>
+        </span>
+      </summary>
+      <div class="section-body">
+        <div class="tech-grid">
+          <div class="form-group">
+            <label for="scenarioSelect">Fuente / escenario</label>
+            <select id="scenarioSelect"></select>
           </div>
-          <textarea id="bulletinText" class="bulletin-box" rows="8" readonly></textarea>
-          <div class="row-gap" style="margin-top: 8px; justify-content: space-between;">
-            <span class="help-text" style="margin:0;">Listo para enviar a agricultores o técnicos de cooperativa.</span>
-            <button id="btnCopyBulletin" class="btn btn-primary btn-sm">📋 Copiar Mensaje</button>
+          <div class="form-group">
+            <label for="horizonSelect">Horas a mirar</label>
+            <select id="horizonSelect">
+              <option value="24">24 horas</option>
+              <option value="48" selected>48 horas</option>
+            </select>
           </div>
         </div>
-      </section>
-    </div>
+        <div class="engine-badge" id="engineBadge">Cargando modelo…</div>
+        <div id="sourceBanner" class="source-banner"></div>
+      </div>
+    </details>
   </main>
 
-  <!-- Modal Nueva Chacra -->
+  <div id="saveToast" class="toast-float" role="status" aria-live="polite"></div>
+
+  <!-- Modal Nueva Chacra (respaldo si el mapa no carga) -->
   <div id="newFarmModal" class="modal hidden">
     <div class="modal-card">
       <div class="panel-header">
-        <h3>🌱 Registrar Nueva Chacra</h3>
-        <button id="btnCloseModal" class="btn btn-ghost btn-sm">✕</button>
+        <h3>Registrar nueva chacra</h3>
+        <button id="btnCloseModal" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
       </div>
       <div class="form-group">
-        <label for="newFarmName">Nombre de la parcela / chacra</label>
+        <label for="newFarmName">Nombre de la chacra</label>
         <input type="text" id="newFarmName" placeholder="Ej: Parcela Santa Rosa" />
       </div>
       <div class="form-group">
-        <label for="newFarmFarmer">Agricultor o Técnico</label>
+        <label for="newFarmFarmer">Agricultor</label>
         <input type="text" id="newFarmFarmer" placeholder="Ej: Rosa Huamán" />
       </div>
       <div class="form-group">
-        <label for="newFarmPreset">Zona inicial en Áncash</label>
+        <label for="newFarmPreset">Zona</label>
         <select id="newFarmPreset"></select>
       </div>
       <div class="row-gap" style="justify-content: flex-end; margin-top: 14px;">
         <button id="btnCancelModal" class="btn btn-ghost">Cancelar</button>
-        <button id="btnConfirmNewFarm" class="btn btn-primary">Crear Chacra</button>
+        <button id="btnConfirmNewFarm" class="btn btn-primary">Crear chacra</button>
       </div>
     </div>
   </div>
 
-
-  <!-- Modal Bienvenida / Ubicación Interactiva (Leaflet + GPS + Open-Meteo Geocoding) -->
+  <!-- Modal Bienvenida / Ubicación (Leaflet + GPS + Open-Meteo Geocoding) -->
   <div id="onbModal" class="modal onb-modal hidden" role="dialog" aria-modal="true" aria-labelledby="onbTitle">
     <div class="onb-card">
       <div class="onb-head">
         <div>
-          <h2 id="onbTitle">🌾 Bienvenido a ChacraEscudo 3K</h2>
-          <p id="onbSubtitle" class="help-text" style="margin:2px 0 0;">Indícanos dónde está tu chacra para activar alertas a 3 km.</p>
+          <h2 id="onbTitle">Bienvenido a ChacraEscudo</h2>
+          <p id="onbSubtitle" class="help-text" style="margin:4px 0 0;">Dinos dónde está tu chacra para avisarte a tiempo.</p>
         </div>
         <div class="row-gap">
-          <button id="onbSkip" type="button" class="btn btn-ghost btn-sm">Explorar demo sin registrar</button>
+          <button id="onbSkip" type="button" class="btn btn-ghost btn-sm">Solo mirar la demo</button>
           <button id="onbClose" type="button" class="btn btn-ghost btn-sm hidden" aria-label="Cerrar">✕</button>
         </div>
       </div>
@@ -290,31 +324,31 @@
       <div class="onb-body">
         <div class="onb-controls">
           <button id="onbGpsBtn" type="button" class="btn btn-primary btn-block">
-            🛰️ Usar mi ubicación actual (GPS)
+            📍 Usar mi ubicación (GPS)
           </button>
 
           <div class="onb-section">
-            <label for="onbSearch">Buscar pueblo, distrito o provincia (Perú)</label>
+            <label for="onbSearch">O busca tu pueblo o distrito</label>
             <div class="row-gap">
-              <input type="text" id="onbSearch" placeholder="Ej: Carhuaz, Yungay, Chavín, Catac..." />
+              <input type="text" id="onbSearch" placeholder="Ej: Carhuaz, Yungay, Chavín…" />
               <button id="onbSearchBtn" type="button" class="btn btn-secondary btn-sm">Buscar</button>
             </div>
             <div id="onbResults" class="onb-results"></div>
           </div>
 
           <div class="onb-section">
-            <label>O escribe tus coordenadas (Latitud, Longitud)</label>
-            <div class="onb-coords-row">
+            <label>Zonas de Áncash</label>
+            <div id="onbPresets" class="onb-presets"></div>
+          </div>
+
+          <details class="sub">
+            <summary>Escribir coordenadas</summary>
+            <div class="onb-coords-row" style="margin-top: 6px;">
               <input type="text" id="onbLat" placeholder="Lat: -9.2800" />
               <input type="text" id="onbLon" placeholder="Lon: -77.6400" />
               <button id="onbManualBtn" type="button" class="btn btn-secondary btn-sm">Ubicar</button>
             </div>
-          </div>
-
-          <div class="onb-section">
-            <label>Zonas agrícolas rápidas en Áncash</label>
-            <div id="onbPresets" class="onb-presets"></div>
-          </div>
+          </details>
 
           <div id="onbFarmFields" class="onb-section">
             <div class="grid-2">
@@ -323,30 +357,30 @@
                 <input type="text" id="onbFarmName" placeholder="Ej: Parcela Santa Rosa" />
               </div>
               <div class="form-group" style="margin-bottom:6px;">
-                <label for="onbFarmer">Agricultor / Técnico</label>
+                <label for="onbFarmer">Tu nombre</label>
                 <input type="text" id="onbFarmer" placeholder="Ej: Rosa Huamán" />
               </div>
             </div>
-            <label>¿Qué tienes sembrado? (elige 1 o más)</label>
+            <label>¿Qué tienes sembrado?</label>
             <div id="onbCrops" class="crop-picker" style="margin-top:4px;"></div>
           </div>
         </div>
 
         <div class="onb-map-col">
           <div class="onb-map-hint">
-            Haz <strong>clic en el mapa</strong> o <strong>arrastra el marcador</strong> para confirmar el punto exacto. El recuadro verde muestra la cobertura del modelo 3 km y el cuadro naranja tu celda de 3×3 km.
+            Toca el mapa o arrastra el marcador al punto exacto de tu chacra.
           </div>
           <div id="onbMap" class="onb-map"></div>
-          <div id="onbStatus" class="onb-status info">Elige una opción para ubicar tu chacra.</div>
+          <div id="onbStatus" class="onb-status info">Elige una forma de ubicar tu chacra.</div>
           <div id="onbInfo" class="onb-info"></div>
         </div>
       </div>
 
       <div class="onb-foot">
-        <span class="onb-credit">Mapas: OpenTopoMap / OpenStreetMap · Geocoding y Elevación: Open-Meteo (100% gratuito, sin API key)</span>
+        <span class="onb-credit">Mapas: OpenTopoMap / OpenStreetMap · Datos: Open-Meteo</span>
         <div class="row-gap">
-          <button id="onbDelete" type="button" class="btn btn-danger hidden">🗑️ Borrar chacra</button>
-          <button id="onbConfirm" type="button" class="btn btn-primary" disabled>✅ Confirmar ubicación</button>
+          <button id="onbDelete" type="button" class="btn btn-danger hidden">Borrar chacra</button>
+          <button id="onbConfirm" type="button" class="btn btn-primary" disabled>Confirmar ubicación</button>
         </div>
       </div>
     </div>

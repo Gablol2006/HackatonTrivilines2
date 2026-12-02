@@ -1,0 +1,6 @@
+/* IBM Plex (SIL OFL 1.1) — subset latin, servido localmente para uso sin internet. */
+@font-face { font-family: "Plex Cond"; font-style: normal; font-weight: 400; font-display: swap; src: url("plex-sans-condensed-400.woff2") format("woff2"); }
+@font-face { font-family: "Plex Cond"; font-style: normal; font-weight: 600; font-display: swap; src: url("plex-sans-condensed-600.woff2") format("woff2"); }
+@font-face { font-family: "Plex Cond"; font-style: normal; font-weight: 700; font-display: swap; src: url("plex-sans-condensed-700.woff2") format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("plex-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "Plex Mono"; font-style: normal; font-weight: 600; font-display: swap; src: url("plex-mono-600.woff2") format("woff2"); }

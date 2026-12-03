@@ -16,225 +16,183 @@
   --red: #b23a1e;
   --amber: #c98a12;
   --green: #3e6b2f;
+  --green-soft: #e3e8dc;
   --line: 1.5px solid var(--ink);
   --sans: "Plex Cond", "Arial Narrow", system-ui, sans-serif;
   --mono: "Plex Mono", ui-monospace, Consolas, monospace;
   --tap: 44px;
 }
 * { box-sizing: border-box; border-radius: 0; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.4;
-}
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.4; }
 .mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.label {
-  font-family: var(--sans);
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-2);
-}
+.label { font-weight: 600; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
 .ico { width: 22px; height: 22px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .ico.sm { width: 18px; height: 18px; }
 .ico.lg { width: 28px; height: 28px; }
-button, select, input, textarea { font-family: inherit; font-size: 16px; color: inherit; }
+button, select, input, textarea { font-family: inherit; font-size: 15px; color: inherit; }
+select, input[type="text"] { min-height: 40px; border: var(--line); background: var(--surface); padding: 0 10px; width: 100%; }
+input.mono { font-family: var(--mono); }
 
 /* ---- Barra superior ---- */
 .topbar { background: var(--ink); color: var(--bg); }
-.topbar-in {
-  max-width: 1240px; margin: 0 auto; padding: 10px 12px;
-  display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: center;
-}
-.wordmark { display: flex; flex-direction: column; min-width: 0; }
+.topbar-in { max-width: 1440px; margin: 0 auto; padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.wordmark { display: flex; flex-direction: column; margin-right: auto; }
 .wordmark b { font-size: 20px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.1; }
 .wordmark span { font-family: var(--mono); font-size: 11px; color: #b9b4a6; }
-.top-actions { display: flex; gap: 6px; }
-.top-farm { grid-column: 1 / -1; display: flex; gap: 6px; }
-.top-farm select {
-  flex: 1; min-width: 0; min-height: var(--tap);
-  background: transparent; color: var(--bg);
-  border: 1.5px solid #6d6a60; padding: 6px 10px;
-}
-.top-farm select option { color: var(--ink); }
+.top-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; width: 100%; }
+.top-field { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; }
+.top-field span { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #b9b4a6; }
+.top-field select { background: transparent; color: var(--bg); border-color: #6d6a60; }
+.top-field select option { color: var(--ink); }
 .seg { display: inline-flex; border: 1.5px solid currentColor; }
-.seg button {
-  min-height: 40px; min-width: 42px; padding: 0 8px; border: 0; background: transparent;
-  font-family: var(--mono); font-size: 14px; cursor: pointer; color: inherit;
-}
+.seg button { min-height: 38px; min-width: 42px; padding: 0 9px; border: 0; background: transparent; font-family: var(--mono); font-size: 13px; cursor: pointer; color: inherit; }
 .seg button + button { border-left: 1.5px solid currentColor; }
 .seg button.on { background: currentColor; }
-.seg button.on span { color: var(--ink); }
-.topbar .seg button.on span { color: var(--ink); }
-.topbar .seg { color: var(--bg); }
-.icon-btn {
-  min-width: var(--tap); min-height: var(--tap); display: inline-grid; place-items: center;
-  border: 1.5px solid #6d6a60; background: transparent; color: var(--bg); cursor: pointer;
-}
+.seg button.on span { color: var(--surface); }
+.topbar .seg button.on span, .block-head .seg button.on span { color: var(--ink); }
+.tbtn { min-height: 40px; padding: 0 12px; border: 1.5px solid #6d6a60; background: transparent; color: var(--bg); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; align-self: flex-end; }
+.engine { font-family: var(--mono); font-size: 12px; color: #b9b4a6; align-self: flex-end; padding-bottom: 10px; }
+.source { border-bottom: 1px solid var(--grid); background: var(--surface); }
+.source-in { max-width: 1440px; margin: 0 auto; padding: 6px 12px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 
 /* ---- Página ---- */
-.page { max-width: 1240px; margin: 0 auto; padding: 12px 12px 56px; display: grid; gap: 14px; }
-.block { background: var(--surface); border: var(--line); }
-.block-head {
-  background: var(--ink); color: var(--bg);
-  display: flex; align-items: center; gap: 10px;
-  min-height: 40px; padding: 6px 12px;
-}
+.page { max-width: 1440px; margin: 0 auto; padding: 12px 12px 56px; display: grid; gap: 14px; }
+.block { background: var(--surface); border: var(--line); min-width: 0; }
+.block-head { background: var(--ink); color: var(--bg); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; padding: 6px 12px; }
 .block-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
-.block-head .aside { margin-left: auto; font-family: var(--mono); font-size: 13px; color: #cfcabb; }
+.block-head .aside { margin-left: auto; font-family: var(--mono); font-size: 12px; color: #cfcabb; }
+.block-head .hbtn { margin-left: auto; min-height: 30px; padding: 0 10px; border: 1.5px solid var(--bg); background: var(--bg); color: var(--ink); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; cursor: pointer; }
 .block-body { padding: 12px; }
+.help { font-size: 14px; color: var(--ink-2); margin: 0 0 10px; }
 
-/* ---- Terreno ---- */
-.terrain .map-area {
-  position: relative;
-  background-color: #ebe7dc;
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  border-bottom: var(--line);
-  padding: 44px 12px 28px;
-  display: grid; place-items: center;
-}
-.map-area canvas {
-  display: block; height: min(54vh, 520px); width: auto; max-width: 100%;
-  border: var(--line); cursor: crosshair; image-rendering: pixelated; background: #fff;
-}
-.map-switch { position: absolute; top: 8px; left: 8px; background: var(--surface); color: var(--ink); }
-.map-switch button.on span { color: var(--surface); }
-.coord { position: absolute; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
-.coord.tr { top: 12px; right: 10px; }
-.coord.bl { bottom: 6px; left: 10px; }
-.coord.br { bottom: 6px; right: 10px; }
+/* ---- Indicadores ---- */
+.kpis { display: grid; grid-template-columns: 1fr 1fr; border: var(--line); background: var(--surface); }
+.kpi { padding: 10px 12px; border-bottom: 1px solid var(--grid); min-width: 0; }
+.kpi:nth-child(odd) { border-right: 1px solid var(--grid); }
+.kpi .num { display: block; font-size: 22px; font-weight: 600; margin: 2px 0; }
+.kpi small { font-size: 13px; color: var(--ink-2); display: block; }
+.kpi.status { background: var(--red); color: #fff; grid-column: 1 / -1; border-right: 0; }
+.kpi.status .label, .kpi.status small { color: #f6dcd4; }
+.kpi.status .word { display: flex; align-items: center; gap: 8px; font-size: 30px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.1; margin: 2px 0; }
+
+/* ---- Layout ---- */
+.layout { display: grid; gap: 14px; }
+.main-col, .side-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+
+/* ---- Mi chacra ---- */
+.row { display: flex; gap: 6px; }
+.btn { min-height: 40px; padding: 0 14px; border: var(--line); background: var(--surface); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.btn.solid { background: var(--ink); color: var(--bg); }
+.btn.block { width: 100%; }
+.btn.done { background: var(--green); color: #fff; border-color: var(--green); }
+.farm-id { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.farm-id strong { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.minimap { display: block; width: 100%; height: auto; border: var(--line); }
+.loc { font-family: var(--mono); font-size: 12px; color: var(--ink-2); margin: 6px 0 12px; }
+.crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 4px; }
+.crop { border: 1px solid var(--grid); min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: #a8a497; }
+.crop.on { border: var(--line); color: var(--ink); background: var(--surface); }
+
+/* ---- Límites ---- */
+.thresh-list { display: grid; gap: 10px; max-height: 430px; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+.thresh { border: 1px solid var(--ink); }
+.thresh-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--ink); font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: 0.04em; }
+.tag { margin-left: auto; font-family: var(--mono); font-size: 11px; padding: 2px 6px; border: 1px solid var(--ink); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.tag.mod { background: var(--amber); border-color: var(--amber); }
+.thresh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 8px; padding: 8px 10px 10px; }
+.thresh-grid label { display: grid; gap: 2px; min-width: 0; }
+.thresh-grid .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thresh-grid input, .thresh-grid select { min-height: 36px; border-width: 1px; font-size: 14px; }
+.save { margin-top: 10px; }
+
+/* ---- Comparativa ---- */
 .layers { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: var(--line); }
-.layers button {
-  min-height: 56px; border: 0; background: var(--surface); cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
-}
+.layers button { min-height: 52px; border: 0; background: var(--surface); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .layers button + button { border-left: 1px solid var(--grid); }
 .layers button.on { background: var(--ink); color: var(--bg); }
-.legend { padding: 10px 12px 4px; }
-.legend-bar { height: 10px; border: 1px solid var(--ink); }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background-color: #ebe7dc; background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
+.map-box { min-width: 0; }
+.map-title { background: var(--surface); border: var(--line); border-bottom: 0; padding: 4px 8px; display: flex; justify-content: space-between; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.map-title b { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+.map-title span { font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+.map-box canvas { display: block; width: 100%; height: auto; border: var(--line); cursor: crosshair; background: #fff; }
+.map-side { display: grid; gap: 10px; grid-column: 1 / -1; align-content: start; }
+.panel { background: var(--surface); border: var(--line); padding: 10px; }
+.legend-bar { height: 10px; border: 1px solid var(--ink); margin-top: 6px; }
 .legend-ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; margin-top: 3px; }
-.readout { padding: 6px 12px 12px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); min-height: 40px; }
-.delta {
-  border-top: 1px solid var(--grid); padding: 10px 12px;
-  display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline;
-}
-.delta .num { font-size: 22px; font-weight: 600; }
-.delta small { font-size: 14px; color: var(--ink-2); }
-
-/* ---- Estado ---- */
-.side { display: grid; gap: 14px; margin-top: -15.5px; }
-.status { border: var(--line); }
-.status-band { background: var(--red); color: #fff; padding: 12px; }
-.status-band.ambar { background: var(--amber); color: var(--ink); }
-.status-band.verde { background: var(--green); }
-.status-word { display: flex; align-items: center; gap: 10px; font-size: 40px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; }
-.status-what { font-family: var(--mono); font-size: 15px; margin-top: 8px; }
-.status-facts { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); }
-.status-facts > div { padding: 10px 12px; }
-.status-facts > div + div { border-left: 1px solid var(--grid); }
-.status-facts .num { font-size: 26px; font-weight: 600; display: block; }
-.status-act { padding: 12px; border-top: 1px solid var(--grid); background: var(--surface); font-size: 18px; font-weight: 600; }
-.status-act .label { display: block; margin-bottom: 2px; }
-
-/* ---- Qué hacer ---- */
-.todo { list-style: none; margin: 0; padding: 0; }
-.todo li {
-  display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center;
-  padding: 12px; border-bottom: 1px solid var(--grid);
-}
-.todo li.extra { display: none; }
-.todo.all li.extra { display: grid; }
-.todo .n { font-family: var(--mono); font-size: 20px; font-weight: 600; color: var(--ink-2); }
-.todo .what { font-weight: 600; font-size: 17px; }
-.todo .why { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); margin-top: 2px; }
-.btn {
-  min-height: var(--tap); padding: 0 14px; border: var(--line); background: var(--surface);
-  font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px; cursor: pointer;
-}
-.btn.solid { background: var(--ink); color: var(--bg); }
-.btn.done { background: var(--green); color: #fff; border-color: var(--green); }
-.more { display: block; width: 100%; border: 0; border-bottom: 1px solid var(--grid); background: none; min-height: var(--tap); font-family: var(--mono); font-size: 14px; cursor: pointer; text-align: left; padding: 0 12px; }
-
-/* ---- Plegables ---- */
-details.fold > summary {
-  list-style: none; cursor: pointer; min-height: 52px; padding: 8px 12px;
-  display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 15px;
-}
-details.fold > summary::-webkit-details-marker { display: none; }
-details.fold > summary::after { content: "▸"; margin-left: auto; font-family: var(--mono); }
-details.fold[open] > summary::after { content: "▾"; }
-details.fold[open] > summary { border-bottom: var(--line); }
-details.fold > summary .aside { font-family: var(--mono); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--ink-2); margin-left: auto; }
-details.fold > summary .aside + ::after { margin-left: 0; }
-details.inner > summary { list-style: none; cursor: pointer; min-height: var(--tap); padding: 0 12px; display: flex; align-items: center; font-family: var(--mono); font-size: 14px; }
-details.inner > summary::-webkit-details-marker { display: none; }
-details.inner > summary::before { content: "▸ "; white-space: pre; }
-details.inner[open] > summary::before { content: "▾ "; }
+.gap .num { font-size: 24px; font-weight: 600; display: block; }
+.gap p { margin: 6px 0 0; font-size: 14px; }
+.readout { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
 
 /* ---- Semáforo ---- */
+.priority { background: var(--red); color: #fff; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+.priority b { font-weight: 700; }
 .matrix { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.matrix th { font-weight: 600; padding: 8px 2px; border-bottom: var(--line); }
-.matrix th:first-child { width: 34%; text-align: left; padding-left: 12px; }
+.matrix th { font-weight: 600; padding: 8px 3px; border-bottom: var(--line); vertical-align: bottom; }
+.matrix th:first-child { width: 30%; text-align: left; padding-left: 12px; }
 .matrix th .ico { display: block; margin: 0 auto; }
 .matrix th small { display: none; }
-.matrix td { border-bottom: 1px solid var(--grid); height: 52px; padding: 0; }
-.matrix td.crop { padding: 0 6px 0 12px; }
-.matrix td.crop div { display: flex; align-items: center; gap: 8px; font-weight: 600; text-transform: uppercase; font-size: 14px; letter-spacing: 0.04em; }
-.cell {
-  width: calc(100% - 4px); height: 44px; margin: 0 2px; border: 0; cursor: pointer;
-  font-family: var(--mono); font-size: 13px; font-weight: 600; display: grid; place-items: center;
-}
+.matrix td { border-bottom: 1px solid var(--grid); padding: 3px 2px; vertical-align: top; }
+.matrix td.crop-cell { padding: 8px 6px 8px 12px; }
+.crop-name { display: flex; align-items: center; gap: 6px; font-weight: 700; text-transform: uppercase; font-size: 14px; letter-spacing: 0.04em; }
+.crop-meta { font-size: 12px; color: var(--ink-2); margin-top: 2px; display: none; }
+.cell { width: 100%; min-height: 44px; height: 100%; border: 0; cursor: pointer; padding: 6px; font-family: var(--mono); font-size: 13px; font-weight: 600; text-align: left; display: block; }
 .cell.rojo { background: var(--red); color: #fff; }
 .cell.ambar { background: var(--amber); color: var(--ink); }
-.cell.verde { background: #e3e8dc; color: var(--green); font-weight: 400; }
+.cell.verde { background: var(--green-soft); color: var(--green); font-weight: 400; }
 .cell.sel { outline: 3px solid var(--ink); outline-offset: -3px; }
-.cell .v { display: none; }
-.cell-detail { padding: 12px; font-size: 16px; border-top: var(--line); }
-.cell-detail .num { font-size: 22px; font-weight: 600; }
-.key { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
-.key i { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: 5px; }
+.cell .m { display: block; text-align: center; }
+.cell .t, .cell .d { display: none; }
+.cell-detail { padding: 12px; border-top: var(--line); }
+.cell-detail .num { font-size: 20px; font-weight: 600; }
+.key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; }
+.key i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; border: 1px solid var(--bg); }
 
 /* ---- Gráfico ---- */
 .chart-ctl { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--grid); }
-.chart-ctl select { min-height: var(--tap); border: var(--line); background: var(--surface); padding: 0 10px; }
-.chart-ctl .seg { color: var(--ink); }
-.chart-ctl .seg button.on span { color: var(--surface); }
-#chart { display: block; width: 100%; height: 280px; }
+.chart-ctl select { width: auto; }
+#chart { display: block; width: 100%; height: 260px; }
 .chart-key { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px 12px; font-size: 13px; color: var(--ink-2); }
 .chart-key i { display: inline-block; width: 22px; vertical-align: middle; margin-right: 6px; border-top: 3px solid var(--ink); }
 .chart-key i.d { border-top: 2px dashed var(--ink-2); }
 .chart-key i.t { border-top: 2px dashed var(--red); }
 .chart-key i.n { border-top: 10px solid #e7e3d8; }
 
-/* ---- Contenido plegado ---- */
-textarea { width: 100%; border: var(--line); background: var(--bg); padding: 10px; font-family: var(--mono); font-size: 14px; }
-.field { display: grid; gap: 4px; margin-bottom: 10px; }
-.field select, .field input { min-height: var(--tap); border: var(--line); background: var(--surface); padding: 0 10px; width: 100%; }
-.thresh { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.minimap { height: 160px; border: var(--line); background: repeating-linear-gradient(45deg, #ebe7dc 0 8px, #e2ddcf 8px 16px); display: grid; place-items: center; font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
-.stamp { font-family: var(--mono); font-size: 12px; color: var(--ink-2); text-align: center; padding-top: 8px; }
+/* ---- Plan de campo + boletín ---- */
+.pair { display: grid; gap: 14px; }
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--grid); }
+.todo .n { font-family: var(--mono); font-size: 18px; font-weight: 600; color: var(--ink-2); }
+.todo .what { font-weight: 600; }
+.todo .why { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.log { font-family: var(--mono); font-size: 12px; color: var(--ink-2); border-left: 3px solid var(--ink); padding: 4px 8px; margin-top: 8px; }
+textarea { width: 100%; border: var(--line); background: var(--bg); padding: 10px; font-family: var(--mono); font-size: 13px; resize: vertical; }
+.stamp { font-family: var(--mono); font-size: 12px; color: var(--ink-2); text-align: center; }
 
 /* ---- Escritorio ---- */
-@media (min-width: 900px) {
-  .topbar-in { grid-template-columns: auto 1fr auto; padding: 10px 24px; }
-  .wordmark { flex-direction: row; align-items: baseline; gap: 10px; }
-  .top-farm { grid-column: auto; max-width: 520px; }
-  .page { padding: 20px 24px 64px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 20px; }
-  .side { margin-top: 0; }
-  .full { grid-column: 1 / -1; }
-  .map-area canvas { height: min(62vh, 600px); }
+@media (min-width: 720px) {
+  .kpis { grid-template-columns: 1.3fr 1fr 1fr 1fr; }
+  .kpi { border-bottom: 0; border-right: 1px solid var(--grid); }
+  .kpi:last-child { border-right: 0; }
+  .kpi.status { grid-column: auto; }
   .matrix th small { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); margin-top: 2px; }
-  .cell .v { display: inline; }
+  .crop-meta { display: block; }
   .cell .m { display: none; }
-  #chart { height: 320px; }
+  .cell .t { display: block; font-size: 12px; }
+  .cell .d { display: block; font-size: 11px; font-weight: 400; opacity: 0.9; margin-top: 2px; }
+  .pair { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1100px) {
+  .top-ctl { width: auto; flex-wrap: nowrap; }
+  .top-field { flex: 0 1 260px; }
+  .page { padding: 16px 20px 56px; }
+  .layout { grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+  .compare { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(200px, 0.9fr); }
+  .map-side { grid-column: auto; }
+  #chart { height: 300px; }
+}
+@media (max-width: 1099px) {
+  .side-col { order: 2; }
 }
 </style>
 </head>
@@ -264,176 +222,169 @@ textarea { width: 100%; border: var(--line); background: var(--bg); padding: 10p
 
 <header class="topbar">
   <div class="topbar-in">
-    <div class="wordmark"><b>CHACRAESCUDO</b><span>ÁNCASH · 3 KM</span></div>
-    <div class="top-actions">
-      <div class="seg" role="group" aria-label="Horizonte">
-        <button><span>24H</span></button><button class="on"><span>48H</span></button>
+    <div class="wordmark"><b>CHACRAESCUDO 3K</b><span>MONITOR AGROCLIMÁTICO · CORDILLERA BLANCA · ÁNCASH</span></div>
+    <div class="top-ctl">
+      <label class="top-field"><span>Fuente / escenario</span>
+        <select><option>GFS Open-Meteo en vivo (27 km)</option><option>Escenario helada negra y advectiva</option><option>Escenario golpe de calor + ráfagas</option><option>Escenario rancha + nevada</option></select>
+      </label>
+      <div class="top-field" style="flex:0 0 auto"><span>Horizonte</span>
+        <div class="seg" role="group" aria-label="Horizonte"><button><span>24H</span></button><button class="on"><span>48H</span></button></div>
       </div>
-      <button class="icon-btn" title="Actualizar pronóstico" aria-label="Actualizar"><svg class="ico"><use href="#i-refrescar"/></svg></button>
-    </div>
-    <div class="top-farm">
-      <select aria-label="Chacra"><option>Fundo Cabecera Olleros · 3780 m</option><option>Parcela Milagritos · 3420 m</option></select>
-      <button class="icon-btn" title="Nueva chacra" aria-label="Nueva chacra" style="font-size:22px">+</button>
+      <button class="tbtn" title="Actualizar datos GFS"><svg class="ico sm"><use href="#i-refrescar"/></svg>Actualizar</button>
+      <span class="engine">MOTOR 3 KM · 134 ms</span>
     </div>
   </div>
 </header>
+<div class="source"><div class="source-in">
+  <span>FUENTE GFS: Open-Meteo en vivo (27 km) · BACKEND: topographic_downscaler_3k</span>
+  <span>HORIZONTE 48 H · ACTUALIZADO 10:33 p. m.</span>
+</div></div>
 
 <main class="page">
 
-  <!-- TERRENO -->
-  <section class="block terrain" aria-label="Terreno">
-    <div class="block-head"><svg class="ico sm"><use href="#i-mira"/></svg><h2>Terreno</h2><span class="aside" id="layerName">FRÍO · T MÍN</span></div>
-    <div class="map-area">
-      <div class="map-switch seg" role="group" aria-label="Resolución">
-        <button class="on" data-res="3"><span>3 KM</span></button><button data-res="27"><span>27 KM</span></button>
+  <!-- Indicadores -->
+  <section class="kpis" aria-label="Resumen">
+    <div class="kpi status">
+      <span class="label">Estado general de mi chacra</span>
+      <div class="word"><svg class="ico lg"><use href="#i-helada"/></svg>PELIGRO</div>
+      <small>Papa: helada advectiva y viento fuerte</small>
+    </div>
+    <div class="kpi"><span class="label">Anticipación efectiva</span><span class="num">12 h</span><small>Inicio estimado mié 02/12 23:00</small></div>
+    <div class="kpi"><span class="label">Cultivos en alerta</span><span class="num">4 / 5</span><small>2 en peligro · 2 cuidado · 1 bien</small></div>
+    <div class="kpi"><span class="label">Brecha 27 km vs 3 km</span><span class="num" id="kGap"></span><small id="kGapSub"></small></div>
+  </section>
+
+  <div class="layout">
+
+    <!-- Columna lateral -->
+    <aside class="side-col">
+      <section class="block">
+        <div class="block-head"><h2>Mi chacra</h2><button class="hbtn">+ NUEVA</button></div>
+        <div class="block-body">
+          <span class="label">Chacra guardada</span>
+          <div class="row" style="margin-top:4px">
+            <select><option>Parcela Mi Milagritos (Catucancha)</option><option>Fundo Cabecera Olleros</option></select>
+            <button class="btn">Editar</button>
+          </div>
+          <div class="farm-id">
+            <div><span class="label">Chacra</span><strong>Parcela Mi Milagritos</strong></div>
+            <div><span class="label">Agricultor</span><strong>Rosalito Arango</strong></div>
+          </div>
+          <canvas id="minimap" class="minimap" width="600" height="300" aria-label="Ubicación de la chacra"></canvas>
+          <div class="loc" id="loc"></div>
+          <span class="label">Sembrado</span>
+          <div class="crops" id="cropGrid"></div>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head"><h2>Límites por cultivo</h2><span class="aside">AJUSTABLE</span></div>
+        <div class="block-body">
+          <p class="help">Cada cultivo trae límites recomendados. Cámbialos si usas semilla tolerante, microtúnel o está en floración.</p>
+          <div class="thresh-list" id="threshList"></div>
+          <button class="btn solid block save">Guardar chacra y límites</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Columna principal -->
+    <div class="main-col">
+
+      <section class="block" aria-label="Comparativa espacial">
+        <div class="block-head"><svg class="ico sm"><use href="#i-mira"/></svg><h2>Comparativa espacial</h2><span class="aside">27 KM GFS VS 3 KM CHACRAESCUDO</span></div>
+        <div class="layers" id="layers">
+          <button class="on" data-l="tmin"><svg class="ico"><use href="#i-helada"/></svg>T° mínima</button>
+          <button data-l="tmax"><svg class="ico"><use href="#i-calor"/></svg>T° máxima</button>
+          <button data-l="rh"><svg class="ico"><use href="#i-rancha"/></svg>Humedad</button>
+          <button data-l="wind"><svg class="ico"><use href="#i-viento"/></svg>Viento</button>
+          <button data-l="dem"><svg class="ico"><use href="#i-altura"/></svg>Relieve</button>
+        </div>
+        <div class="compare">
+          <div class="map-box">
+            <div class="map-title"><b>Global 27 km</b><span>Promedia valles y nevados</span></div>
+            <canvas id="map27" width="560" height="840" aria-label="Mapa 27 km"></canvas>
+          </div>
+          <div class="map-box">
+            <div class="map-title"><b>Tu zona 3 km</b><span>Microclima + relieve</span></div>
+            <canvas id="map3" width="560" height="840" aria-label="Mapa 3 km"></canvas>
+          </div>
+          <div class="map-side">
+            <div class="panel">
+              <span class="label" id="lgTitle"></span>
+              <div class="legend-bar" id="legendBar"></div>
+              <div class="legend-ticks"><span id="lgMin"></span><span id="lgMid"></span><span id="lgMax"></span></div>
+            </div>
+            <div class="panel gap">
+              <span class="label">¿Por qué falla el pronóstico de 27 km aquí?</span>
+              <span class="num" id="gapT"></span>
+              <p id="gapTxt"></p>
+            </div>
+            <div class="panel readout" id="readout">Pasa el cursor o toca el mapa para leer cada celda en 3 km y 27 km.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" aria-label="Semáforo multi-riesgo">
+        <div class="block-head"><h2>Semáforo multi-riesgo</h2>
+          <span class="aside key"><span><i style="background:var(--green-soft)"></i>BIEN</span><span><i style="background:var(--amber)"></i>CUIDADO</span><span><i style="background:var(--red)"></i>PELIGRO</span></span>
+        </div>
+        <div class="priority"><svg class="ico"><use href="#i-viento"/></svg><div><b>Prioridad hoy: Maíz choclo</b> entra en viento fuerte (ráfagas dañinas, 8.3 m/s) desde <b>jue 03/12 12:00</b>. Reforzar aporque en la base del tallo y colocar tutores.</div></div>
+        <table class="matrix" id="matrix"></table>
+        <div class="cell-detail" id="cellDetail"></div>
+      </section>
+
+      <section class="block" aria-label="Evolución horaria">
+        <div class="block-head"><h2>Evolución horaria</h2><span class="aside">3 KM VS 27 KM · HORA DE PERÚ</span></div>
+        <div class="chart-ctl">
+          <select aria-label="Cultivo"><option>Papa nativa / blanca</option><option>Maíz choclo</option><option>Arveja</option><option>Lechuga</option><option>Haba</option></select>
+          <div class="seg" role="group" aria-label="Variable"><button class="on"><span>TEMP °C</span></button><button><span>HUM %</span></button><button><span>VIENTO m/s</span></button></div>
+        </div>
+        <canvas id="chart" aria-label="Gráfico horario"></canvas>
+        <div class="chart-key"><span><i></i>ChacraEscudo 3 km</span><span><i class="d"></i>GFS 27 km</span><span><i class="t"></i>Límite del cultivo</span><span><i class="n"></i>Noche</span></div>
+      </section>
+
+      <div class="pair">
+        <section class="block" aria-label="Plan de campo">
+          <div class="block-head"><h2>Plan de campo y registro</h2><span class="aside">3 ACCIONES</span></div>
+          <ol class="todo">
+            <li><span class="n">01</span><div><div class="what">Regar por aspersión antes de medianoche</div><div class="why"><svg class="ico sm"><use href="#i-papa"/></svg>Papa · helada −6.5 °C</div></div><button class="btn">Hecho</button></li>
+            <li><span class="n">02</span><div><div class="what">Reforzar aporque y colocar tutores</div><div class="why"><svg class="ico sm"><use href="#i-maiz"/></svg>Maíz · viento 8.3 m/s</div></div><button class="btn">Hecho</button></li>
+            <li><span class="n">03</span><div><div class="what">Proteger con cortavientos</div><div class="why"><svg class="ico sm"><use href="#i-arveja"/></svg>Arveja · viento 8.3 m/s</div></div><button class="btn">Hecho</button></li>
+          </ol>
+          <div class="block-body">
+            <div class="row"><input type="text" placeholder="Ej: Regué surcos de papa a las 20:00" /><button class="btn solid">Registrar</button></div>
+            <div class="log">01/12 19:40 · Rosalito A. · Tapé la lechuga con manta térmica</div>
+          </div>
+        </section>
+
+        <section class="block" aria-label="Boletín">
+          <div class="block-head"><h2>Boletín WhatsApp / radio</h2>
+            <div class="seg" style="margin-left:auto; color:var(--bg)"><button class="on"><span>ESPAÑOL</span></button><button><span>QUECHUA</span></button></div>
+          </div>
+          <div class="block-body">
+            <textarea rows="8" readonly>ALERTA CHACRAESCUDO · Catucancha (3427 m)
+Helada fuerte el miércoles 2 a las 23:00 (−6.5 °C).
+Viento fuerte el jueves 3 desde las 12:00 (8.3 m/s).
+Papa: regar por aspersión antes de medianoche.
+Maíz: reforzar aporque y colocar tutores.</textarea>
+            <div class="row" style="justify-content:space-between; align-items:center; margin-top:8px">
+              <span class="help" style="margin:0">Listo para enviar a la cooperativa.</span>
+              <button class="btn solid" style="display:inline-flex; gap:6px; align-items:center"><svg class="ico sm"><use href="#i-copiar"/></svg>Copiar</button>
+            </div>
+          </div>
+        </section>
       </div>
-      <span class="coord tr">9.10°S</span>
-      <span class="coord bl">77.90°W</span>
-      <span class="coord br">77.30°W · 9.55°S</span>
-      <canvas id="map" width="280" height="420" aria-label="Mapa de terreno"></canvas>
-    </div>
-    <div class="layers" id="layers">
-      <button class="on" data-l="tmin"><svg class="ico"><use href="#i-helada"/></svg>Frío</button>
-      <button data-l="tmax"><svg class="ico"><use href="#i-calor"/></svg>Calor</button>
-      <button data-l="rh"><svg class="ico"><use href="#i-rancha"/></svg>Humedad</button>
-      <button data-l="wind"><svg class="ico"><use href="#i-viento"/></svg>Viento</button>
-      <button data-l="dem"><svg class="ico"><use href="#i-altura"/></svg>Altura</button>
-    </div>
-    <div class="legend">
-      <div class="legend-bar" id="legendBar"></div>
-      <div class="legend-ticks"><span id="lgMin"></span><span id="lgMid"></span><span id="lgMax"></span></div>
-    </div>
-    <div class="readout" id="readout">Toca el mapa para leer un punto.</div>
-    <div class="delta">
-      <span class="label">Diferencia 27 → 3 km</span>
-      <span class="num" id="deltaT"></span>
-      <small id="deltaZ"></small>
-    </div>
-  </section>
 
-  <div class="side">
-  <!-- ESTADO -->
-  <section class="status" aria-label="Estado de hoy">
-    <div class="status-band">
-      <div class="status-word"><svg class="ico lg"><use href="#i-helada"/></svg>PELIGRO</div>
-      <div class="status-what">HELADA · MIÉ 23:00 · <span id="stT"></span></div>
     </div>
-    <div class="status-facts">
-      <div><span class="label">Para prepararte</span><span class="num">12 h</span></div>
-      <div><span class="label">Cultivos en alerta</span><span class="num">3 / 4</span></div>
-    </div>
-    <div class="status-act">
-      <span class="label">Lo más urgente</span>
-      Riego por aspersión antes de medianoche en la papa.
-    </div>
-  </section>
-
-  <!-- QUÉ HACER -->
-  <section class="block" aria-label="Qué hacer hoy">
-    <div class="block-head"><h2>Qué hacer hoy</h2><span class="aside">4 ACCIONES</span></div>
-    <ol class="todo" id="todo">
-      <li><span class="n">01</span><div><div class="what">Regar por aspersión antes de medianoche</div><div class="why"><svg class="ico sm"><use href="#i-papa"/></svg>Papa · helada −6.5 °C</div></div><button class="btn">Hecho</button></li>
-      <li><span class="n">02</span><div><div class="what">Quemar rastrojo húmedo en los bordes</div><div class="why"><svg class="ico sm"><use href="#i-maiz"/></svg>Maíz · helada −1.2 °C</div></div><button class="btn">Hecho</button></li>
-      <li><span class="n">03</span><div><div class="what">Asegurar tutores y cortavientos</div><div class="why"><svg class="ico sm"><use href="#i-papa"/></svg>Papa · viento 9.1 m/s</div></div><button class="btn">Hecho</button></li>
-      <li class="extra"><span class="n">04</span><div><div class="what">Cubrir camas con manta térmica</div><div class="why"><svg class="ico sm"><use href="#i-fresa"/></svg>Fresa · helada 0.8 °C</div></div><button class="btn">Hecho</button></li>
-    </ol>
-    <button class="more" id="more">+ 1 acción más</button>
-    <details class="inner">
-      <summary>Cuaderno de campo · 2 notas</summary>
-      <div class="block-body" style="padding-top:0">
-        <div style="display:flex; gap:6px"><input class="mono" style="flex:1; min-height:44px; border:1.5px solid var(--ink); padding:0 10px; background:var(--surface)" placeholder="Ej: Regué la papa a las 20:00" /><button class="btn solid">Anotar</button></div>
-        <p class="mono" style="font-size:13px; color:var(--ink-2); margin:10px 0 0">01/12 19:40 · Rosa H. · Tapé fresa con manta</p>
-      </div>
-    </details>
-  </section>
-
   </div>
 
-  <!-- SEMÁFORO -->
-  <section class="block full" aria-label="Semáforo por cultivo">
-    <div class="block-head"><h2>Semáforo</h2><span class="aside">PRÓXIMAS 48 H</span></div>
-    <table class="matrix" id="matrix"></table>
-    <div class="cell-detail" id="cellDetail"></div>
-    <div class="key">
-      <span><i style="background:var(--red)"></i>Peligro !!</span>
-      <span><i style="background:var(--amber)"></i>Cuidado !</span>
-      <span><i style="background:#e3e8dc; outline:1px solid var(--grid)"></i>Bien ·</span>
-    </div>
-  </section>
-
-  <!-- PRONÓSTICO -->
-  <section class="block full" aria-label="Pronóstico horario">
-    <div class="block-head"><h2>Pronóstico horario</h2><span class="aside">HORA DE PERÚ</span></div>
-    <div class="chart-ctl">
-      <select aria-label="Cultivo"><option>Papa nativa</option><option>Maíz choclo</option><option>Fresa</option><option>Haba</option></select>
-      <div class="seg" role="group" aria-label="Variable">
-        <button class="on" data-v="t"><span>TEMP</span></button><button data-v="rh"><span>HUM</span></button><button data-v="w"><span>VIENTO</span></button>
-      </div>
-    </div>
-    <canvas id="chart" aria-label="Gráfico horario"></canvas>
-    <div class="chart-key">
-      <span><i></i>Tu chacra 3 km</span><span><i class="d"></i>Global 27 km</span><span><i class="t"></i>Límite del cultivo</span><span><i class="n"></i>Noche</span>
-    </div>
-  </section>
-
-  <!-- PLEGADOS -->
-  <details class="block fold full">
-    <summary>Boletín comunal<span class="aside">WhatsApp · radio</span></summary>
-    <div class="block-body">
-      <div class="seg" style="margin-bottom:10px"><button class="on"><span>ESPAÑOL</span></button><button><span>QUECHUA</span></button></div>
-      <textarea rows="6" readonly>ALERTA CHACRAESCUDO · Olleros (3780 m)
-Helada fuerte el miércoles 2 a las 23:00 (−6.5 °C).
-Papa: regar por aspersión antes de medianoche.
-Maíz: quemar rastrojo húmedo en los bordes.</textarea>
-      <button class="btn solid" style="margin-top:8px; display:inline-flex; gap:8px; align-items:center"><svg class="ico sm"><use href="#i-copiar"/></svg>Copiar mensaje</button>
-    </div>
-  </details>
-
-  <details class="block fold full">
-    <summary>Mi chacra<span class="aside">Olleros · 4 cultivos</span></summary>
-    <div class="block-body">
-      <div class="minimap">[ minimapa Leaflet · OpenTopoMap ]</div>
-      <p class="mono" style="font-size:13px; color:var(--ink-2)">−9.2800, −77.6400 · 3780 m · celda (26, 17)</p>
-      <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:12px">
-        <span style="display:flex; gap:6px; align-items:center"><svg class="ico"><use href="#i-papa"/></svg>Papa</span>
-        <span style="display:flex; gap:6px; align-items:center"><svg class="ico"><use href="#i-maiz"/></svg>Maíz</span>
-        <span style="display:flex; gap:6px; align-items:center"><svg class="ico"><use href="#i-fresa"/></svg>Fresa</span>
-        <span style="display:flex; gap:6px; align-items:center"><svg class="ico"><use href="#i-haba"/></svg>Haba</span>
-      </div>
-      <button class="btn">Editar chacra</button>
-    </div>
-  </details>
-
-  <details class="block fold full">
-    <summary>Límites por cultivo<span class="aside">1 cambiado</span></summary>
-    <div class="block-body">
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px; font-weight:700"><svg class="ico"><use href="#i-papa"/></svg>PAPA NATIVA <span class="label" style="margin-left:auto">Cambiado</span></div>
-      <div class="thresh">
-        <label class="field"><span class="label">Helada bajo °C</span><input class="mono" value="-0.5" /></label>
-        <label class="field"><span class="label">Calor sobre °C</span><input class="mono" value="25" /></label>
-        <label class="field"><span class="label">Humedad rancha %</span><input class="mono" value="85" /></label>
-        <label class="field"><span class="label">Viento máx. m/s</span><input class="mono" value="9" /></label>
-      </div>
-      <button class="btn solid" style="width:100%">Guardar cambios</button>
-    </div>
-  </details>
-
-  <details class="block fold full">
-    <summary>Ajustes técnicos<span class="aside">GFS en vivo</span></summary>
-    <div class="block-body">
-      <label class="field"><span class="label">Fuente / escenario</span><select><option>GFS Open-Meteo en vivo (27 km)</option><option>Escenario helada negra</option></select></label>
-      <p class="mono" style="font-size:13px; color:var(--ink-2); margin:0">Modelo 3 km · 134 ms · topographic_downscaler_3k</p>
-    </div>
-  </details>
-
-  <p class="stamp full">MAQUETA · DATOS DE EJEMPLO · NO CONECTADA AL PRONÓSTICO</p>
+  <p class="stamp">MAQUETA · DATOS DE EJEMPLO · NO CONECTADA AL PRONÓSTICO</p>
 </main>
 
 <script>
 "use strict";
 // ---- Terreno sintético (cordilleras Negra y Blanca, Callejón de Huaylas) ----
-const ROWS = 54, COLS = 36, FARM = { r: 24, c: 20 };
-const FARM_Z = 3780;
+const ROWS = 54, COLS = 36, FARM = { r: 24, c: 20 }, FARM_Z = 3427;
 const dem = [], L = { tmin: [], tmax: [], rh: [], wind: [] };
 for (let r = 0; r < ROWS; r++) {
   dem.push([]);
@@ -442,7 +393,7 @@ for (let r = 0; r < ROWS; r++) {
     const wob = 0.05 * Math.sin(y * 6.5 + 0.7) + 0.025 * Math.sin(y * 15);
     const xb = 0.68 + 0.16 * (y - 0.5) + wob, xn = 0.15 + 0.1 * (y - 0.5) - 0.6 * wob, xv = 0.41 + 0.13 * (y - 0.5) + 0.4 * wob;
     const spur = 0.5 + 0.5 * Math.sin(y * 19 + x * 4);
-    let e = 2700
+    const e = 2700
       + 3000 * Math.exp(-(((x - xb) / (0.07 + 0.05 * spur)) ** 2)) * (0.78 + 0.22 * Math.sin(y * 23 + 1))
       + 1400 * Math.exp(-(((x - xn) / 0.12) ** 2)) * (0.85 + 0.15 * Math.cos(y * 11))
       - 1100 * Math.exp(-(((x - xv) / 0.06) ** 2))
@@ -451,21 +402,19 @@ for (let r = 0; r < ROWS; r++) {
     dem[r].push(Math.round(Math.max(1300, Math.min(6100, e))));
   }
 }
-// ubicar la chacra en la celda más cercana a 3780 m entre el valle y la Cordillera Blanca
-{
+{ // chacra en la celda más cercana a FARM_Z
   let best = Infinity;
-  for (let r = 18; r < 32; r++) for (let c = 16; c < 26; c++) {
+  for (let r = 18; r < 32; r++) for (let c = 14; c < 26; c++) {
     const d = Math.abs(dem[r][c] - FARM_Z);
     if (d < best) { best = d; FARM.r = r; FARM.c = c; }
   }
   dem[FARM.r][FARM.c] = FARM_Z;
 }
-const off = -6.5 - (14 - 0.0056 * (dem[FARM.r][FARM.c] - 1200) - 6);
+const off = -6.5 - (14 - 0.0056 * (FARM_Z - 1200) - 6);
 for (let r = 0; r < ROWS; r++) {
   ["tmin", "tmax", "rh", "wind"].forEach((k) => L[k].push([]));
   for (let c = 0; c < COLS; c++) {
-    const e = dem[r][c];
-    const tmin = 14 - 0.0056 * (e - 1200) - 6 + off;
+    const e = dem[r][c], tmin = 14 - 0.0056 * (e - 1200) - 6 + off;
     L.tmin[r].push(+tmin.toFixed(1));
     L.tmax[r].push(+(tmin + 20.5).toFixed(1));
     L.rh[r].push(Math.round(Math.max(40, Math.min(100, 52 + 0.011 * (e - 2000)))));
@@ -488,11 +437,11 @@ const RAMPS = {
   dem: [[61,138,69],[186,206,110],[168,132,86],[215,215,222],[255,255,255]]
 };
 const CFG = {
-  tmin: { name: "FRÍO · T MÍN", min: -12, max: 14, ramp: "temp", u: "°C" },
-  tmax: { name: "CALOR · T MÁX", min: 4, max: 32, ramp: "temp", u: "°C" },
-  rh: { name: "HUMEDAD MÁX", min: 40, max: 100, ramp: "rh", u: "%" },
-  wind: { name: "VIENTO MÁX", min: 1, max: 14, ramp: "wind", u: "m/s" },
-  dem: { name: "ALTURA", min: 1300, max: 6100, ramp: "dem", u: "m" }
+  tmin: { name: "Temperatura mínima (°C)", min: -12, max: 14, ramp: "temp", u: "°C" },
+  tmax: { name: "Temperatura máxima (°C)", min: 4, max: 32, ramp: "temp", u: "°C" },
+  rh: { name: "Humedad relativa máx. (%)", min: 40, max: 100, ramp: "rh", u: "%" },
+  wind: { name: "Viento máximo (m/s)", min: 1, max: 14, ramp: "wind", u: "m/s" },
+  dem: { name: "Relieve (m)", min: 1300, max: 6100, ramp: "dem", u: "m" }
 };
 function color(v, cfg) {
   const st = RAMPS[cfg.ramp], t = Math.max(0, Math.min(1, (v - cfg.min) / (cfg.max - cfg.min)));
@@ -500,33 +449,43 @@ function color(v, cfg) {
   const a = st[i], b = st[i + 1];
   return `rgb(${a.map((x, k) => Math.round(x + (b[k] - x) * f)).join(",")})`;
 }
-const state = { layer: "tmin", res: "3" };
-const mapCv = document.getElementById("map");
-function data(layer, res) {
-  const m = layer === "dem" ? dem : L[layer];
-  return res === "27" ? coarse(m) : m;
-}
-function drawMap() {
-  const cfg = CFG[state.layer], m = data(state.layer, state.res);
-  const ctx = mapCv.getContext("2d"), cw = mapCv.width / COLS, ch = mapCv.height / ROWS;
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    ctx.fillStyle = color(m[r][c], cfg);
-    ctx.fillRect(Math.floor(c * cw), Math.floor(r * ch), Math.ceil(cw), Math.ceil(ch));
-  }
-  // retícula de mira sobre la chacra
-  const x = (FARM.c + 0.5) * cw, y = (FARM.r + 0.5) * ch;
-  ctx.strokeStyle = "#1b1a17"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x - 18, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 18, y);
-  ctx.moveTo(x, y - 18); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 18);
-  ctx.stroke();
-  ctx.fillStyle = "#fbfaf6"; ctx.fillRect(x + 12, y - 24, 66, 16);
-  ctx.strokeRect(x + 12, y - 24, 66, 16);
-  ctx.fillStyle = "#1b1a17"; ctx.font = "600 11px 'Plex Mono', monospace";
-  ctx.fillText(`${dem[FARM.r][FARM.c]} m`, x + 17, y - 12);
+const state = { layer: "tmin" };
+const data = (layer, res) => { const m = layer === "dem" ? dem : L[layer]; return res === "27" ? coarse(m) : m; };
 
-  document.getElementById("layerName").textContent = `${cfg.name} · ${state.res} KM`;
+function paint(cv, m, cfg, r0 = 0, r1 = ROWS, c0 = 0, c1 = COLS) {
+  const ctx = cv.getContext("2d"), cw = cv.width / (c1 - c0), ch = cv.height / (r1 - r0);
+  for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+    ctx.fillStyle = color(m[r][c], cfg);
+    ctx.fillRect(Math.floor((c - c0) * cw), Math.floor((r - r0) * ch), Math.ceil(cw), Math.ceil(ch));
+  }
+  return { ctx, x: (FARM.c - c0 + 0.5) * cw, y: (FARM.r - r0 + 0.5) * ch };
+}
+function crosshair(ctx, x, y, label) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(2, 2);
+  ctx.strokeStyle = "#1b1a17"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-16, 0); ctx.lineTo(-4, 0); ctx.moveTo(4, 0); ctx.lineTo(16, 0);
+  ctx.moveTo(0, -16); ctx.lineTo(0, -4); ctx.moveTo(0, 4); ctx.lineTo(0, 16);
+  ctx.stroke();
+  if (label) {
+    ctx.font = "600 11px 'Plex Mono', monospace";
+    const w = ctx.measureText(label).width + 10;
+    ctx.lineWidth = 1.5;
+    ctx.fillStyle = "#fbfaf6"; ctx.fillRect(11, -23, w, 16); ctx.strokeRect(11, -23, w, 16);
+    ctx.fillStyle = "#1b1a17"; ctx.fillText(label, 16, -11);
+  }
+  ctx.restore();
+}
+function drawMaps() {
+  const cfg = CFG[state.layer];
+  ["27", "3"].forEach((res) => {
+    const cv = document.getElementById(res === "27" ? "map27" : "map3");
+    const m = data(state.layer, res), p = paint(cv, m, cfg);
+    const v = m[FARM.r][FARM.c];
+    crosshair(p.ctx, p.x, p.y, `${state.layer === "dem" ? Math.round(v) : v} ${cfg.u}`);
+  });
+  document.getElementById("lgTitle").textContent = cfg.name;
   document.getElementById("legendBar").style.background =
     `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((t) => color(cfg.min + t * (cfg.max - cfg.min), cfg)).join(",")})`;
   document.getElementById("lgMin").textContent = `${cfg.min} ${cfg.u}`;
@@ -534,106 +493,148 @@ function drawMap() {
   document.getElementById("lgMax").textContent = `${cfg.max} ${cfg.u}`;
 }
 function readAt(ev) {
-  const rc = mapCv.getBoundingClientRect();
+  const rc = ev.currentTarget.getBoundingClientRect();
   const c = Math.max(0, Math.min(COLS - 1, Math.floor(((ev.clientX - rc.left) / rc.width) * COLS)));
   const r = Math.max(0, Math.min(ROWS - 1, Math.floor(((ev.clientY - rc.top) / rc.height) * ROWS)));
   const cfg = CFG[state.layer];
-  const v3 = data(state.layer, "3")[r][c], v27 = data(state.layer, "27")[r][c];
-  document.getElementById("readout").textContent =
-    `(${r},${c}) · ${dem[r][c]} m · 3 km ${v3} ${cfg.u} · 27 km ${v27} ${cfg.u}`;
+  document.getElementById("readout").innerHTML =
+    `CELDA (${r},${c}) · ${(-9.1 - r * 0.0083).toFixed(2)}°, ${(-77.9 + c * 0.0167).toFixed(2)}°<br>` +
+    `RELIEVE ${dem[r][c]} m<br>3 KM <b>${data(state.layer, "3")[r][c]} ${cfg.u}</b> · 27 KM <b>${data(state.layer, "27")[r][c]} ${cfg.u}</b>`;
 }
-mapCv.addEventListener("mousemove", readAt);
-mapCv.addEventListener("click", readAt);
-document.querySelectorAll(".map-switch button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".map-switch button").forEach((x) => x.classList.toggle("on", x === b));
-  state.res = b.dataset.res; drawMap();
-}));
+["map27", "map3"].forEach((id) => {
+  const cv = document.getElementById(id);
+  cv.addEventListener("mousemove", readAt); cv.addEventListener("click", readAt);
+});
 document.querySelectorAll("#layers button").forEach((b) => b.addEventListener("click", () => {
   document.querySelectorAll("#layers button").forEach((x) => x.classList.toggle("on", x === b));
-  state.layer = b.dataset.l; drawMap();
+  state.layer = b.dataset.l; drawMaps();
 }));
-const t3 = L.tmin[FARM.r][FARM.c], t27 = coarse(L.tmin)[FARM.r][FARM.c], z27 = Math.round(coarse(dem)[FARM.r][FARM.c]);
-document.getElementById("deltaT").textContent = `${(t3 - t27 > 0 ? "+" : "")}${(t3 - t27).toFixed(1)} °C`;
-document.getElementById("deltaZ").textContent = `T mín · tu chacra ${dem[FARM.r][FARM.c]} m, el global ve ${z27} m`;
-document.getElementById("stT").textContent = `${t3.toFixed(1)} °C`;
-drawMap();
 
-// ---- Qué hacer: ver más / hecho ----
-document.getElementById("more").addEventListener("click", (e) => { document.getElementById("todo").classList.add("all"); e.target.remove(); });
-document.querySelectorAll(".todo .btn").forEach((b) => b.addEventListener("click", () => { b.classList.toggle("done"); b.textContent = b.classList.contains("done") ? "✓ Hecho" : "Hecho"; }));
+// Brecha 27 → 3 km
+const t3 = L.tmin[FARM.r][FARM.c], t27 = coarse(L.tmin)[FARM.r][FARM.c], z27 = Math.round(coarse(dem)[FARM.r][FARM.c]);
+const gap = `${t3 - t27 > 0 ? "+" : ""}${(t3 - t27).toFixed(1)} °C`;
+document.getElementById("kGap").textContent = gap;
+document.getElementById("kGapSub").textContent = `T mín · relieve ${FARM_Z} m vs ${z27} m`;
+document.getElementById("gapT").textContent = gap;
+document.getElementById("gapTxt").innerHTML =
+  `El global ve un relieve promediado de <b>${z27} m</b> (mín. ${t27} °C). Tu chacra está a <b>${FARM_Z} m</b>: mín. <b>${t3} °C</b>, máx. <b>${L.tmax[FARM.r][FARM.c]} °C</b>.`;
+drawMaps();
+
+// Minimapa (recorte del relieve)
+{
+  const cv = document.getElementById("minimap");
+  const r0 = Math.max(0, FARM.r - 6), r1 = Math.min(ROWS, FARM.r + 7), c0 = Math.max(0, FARM.c - 13), c1 = Math.min(COLS, FARM.c + 13);
+  const p = paint(cv, dem, CFG.dem, r0, r1, c0, c1);
+  crosshair(p.ctx, p.x, p.y, null);
+  document.getElementById("loc").textContent = `−9.2880, −77.7020 · ${FARM_Z} m · CELDA (${FARM.r}, ${FARM.c})`;
+}
+
+// ---- Cultivos ----
+const ALL = [["papa", "Papa"], ["maiz", "Maíz"], ["arveja", "Arveja"], ["haba", "Haba"], ["lechuga", "Lechuga"], ["zanahoria", "Zanahoria"], ["fresa", "Fresa"], ["palto", "Palto"], ["arandano", "Arándano"]];
+const MINE = new Set(["papa", "maiz", "arveja", "haba", "lechuga"]);
+document.getElementById("cropGrid").innerHTML = ALL.map(([id, n]) =>
+  `<div class="crop ${MINE.has(id) ? "on" : ""}"><svg class="ico"><use href="#i-${id}"/></svg>${n}</div>`).join("");
+
+const TH = [
+  { id: "papa", n: "Papa nativa / blanca", mod: false, v: [0, 26, 85, 6, 9], cob: "Campo abierto", et: "Desarrollo / producción" },
+  { id: "maiz", n: "Maíz choclo", mod: true, v: [2, 30, 90, 8, 7.5], cob: "Campo abierto", et: "Floración" },
+  { id: "arveja", n: "Arveja", mod: false, v: [-1, 27, 88, 6, 8], cob: "Microtúnel", et: "Vaina" }
+];
+document.getElementById("threshList").innerHTML = TH.map((t) => `
+  <div class="thresh">
+    <div class="thresh-head"><svg class="ico sm"><use href="#i-${t.id}"/></svg>${t.n}<span class="tag ${t.mod ? "mod" : ""}">${t.mod ? "cambiado" : "recomendado"}</span></div>
+    <div class="thresh-grid">
+      <label><span class="label">Helada bajo °C</span><input class="mono" value="${t.v[0]}" /></label>
+      <label><span class="label">Calor sobre °C</span><input class="mono" value="${t.v[1]}" /></label>
+      <label><span class="label">Rancha HR %</span><input class="mono" value="${t.v[2]}" /></label>
+      <label><span class="label">Rancha horas</span><input class="mono" value="${t.v[3]}" /></label>
+      <label><span class="label">Viento máx m/s</span><input class="mono" value="${t.v[4]}" /></label>
+      <label><span class="label">Cobertura</span><select><option>${t.cob}</option></select></label>
+      <label style="grid-column:1/-1"><span class="label">Etapa</span><input type="text" value="${t.et}" /></label>
+    </div>
+  </div>`).join("");
 
 // ---- Semáforo ----
-const RISKS = [["helada", "Helada"], ["calor", "Calor"], ["viento", "Viento"], ["rancha", "Rancha"], ["nevada", "Nevada"]];
+const RISKS = [["helada", "Heladas"], ["calor", "Golpe de calor"], ["viento", "Viento fuerte"], ["rancha", "Hongos / rancha"], ["nevada", "Nevada altura"]];
+// [nivel, subtipo, valor/hora, límite]
 const CROPS = [
-  { id: "papa", n: "Papa", r: { helada: ["rojo", "−6.5 °C", "Mié 23:00", "≤ −0.5 °C"], calor: ["verde", "14.7 °C", "", "≥ 25 °C"], viento: ["rojo", "9.1 m/s", "Mié 14:00", "≥ 9 m/s"], rancha: ["verde", "64 %", "", "≥ 85 % · 6 h"], nevada: ["verde", "—", "", "≥ 3600 m y ≤ 2 °C"] } },
-  { id: "maiz", n: "Maíz", r: { helada: ["ambar", "−1.2 °C", "Jue 04:00", "≤ 0 °C"], calor: ["verde", "14.7 °C", "", "≥ 30 °C"], viento: ["ambar", "9.1 m/s", "Mié 14:00", "≥ 10 m/s"], rancha: ["verde", "64 %", "", "≥ 90 %"], nevada: ["verde", "—", "", "—"] } },
-  { id: "fresa", n: "Fresa", r: { helada: ["ambar", "0.8 °C", "Jue 05:00", "≤ 1 °C"], calor: ["verde", "14.7 °C", "", "≥ 28 °C"], viento: ["verde", "9.1 m/s", "", "≥ 11 m/s"], rancha: ["verde", "64 %", "", "≥ 85 %"], nevada: ["verde", "—", "", "—"] } },
-  { id: "haba", n: "Haba", r: { helada: ["verde", "−6.5 °C", "", "≤ −8 °C"], calor: ["verde", "14.7 °C", "", "≥ 27 °C"], viento: ["verde", "9.1 m/s", "", "≥ 12 m/s"], rancha: ["verde", "64 %", "", "≥ 88 %"], nevada: ["verde", "—", "", "—"] } }
+  { id: "papa", n: "Papa", meta: "Desarrollo · campo abierto", r: {
+    helada: ["rojo", "Helada advectiva", "−6.5 °C · mié 23:00", "≤ −0.5 °C"], calor: ["verde", "Sin calor", "15.5 °C", "≥ 26 °C"],
+    viento: ["ambar", "Viento moderado", "8.3 m/s · jue 12:00", "≥ 9 m/s"], rancha: ["ambar", "Racha húmeda", "86 % · 7 h", "≥ 85 % · 6 h"], nevada: ["verde", "Bajo cota", "3427 m", "≥ 3600 m"] } },
+  { id: "maiz", n: "Maíz choclo", meta: "Floración · campo abierto", r: {
+    helada: ["ambar", "Helada blanca", "1.2 °C · jue 05:00", "≤ 2 °C"], calor: ["verde", "Sin calor", "15.5 °C", "≥ 30 °C"],
+    viento: ["rojo", "Ráfagas dañinas", "8.3 m/s · jue 12:00", "≥ 7.5 m/s"], rancha: ["ambar", "Racha húmeda", "86 % · 7 h", "≥ 85 %"], nevada: ["verde", "Bajo cota", "3427 m", "≥ 3600 m"] } },
+  { id: "arveja", n: "Arveja", meta: "Vaina · microtúnel", r: {
+    helada: ["verde", "Sin helada", "−6.5 °C", "≤ −8 °C"], calor: ["verde", "Sin calor", "15.5 °C", "≥ 27 °C"],
+    viento: ["rojo", "Ráfagas dañinas", "8.3 m/s · jue 12:00", "≥ 8 m/s"], rancha: ["ambar", "Racha húmeda", "86 % · 7 h", "≥ 88 %"], nevada: ["verde", "Bajo cota", "3427 m", "≥ 3600 m"] } },
+  { id: "lechuga", n: "Lechuga", meta: "Cabeza · campo abierto", r: {
+    helada: ["verde", "Sin helada", "−6.5 °C", "≤ −7 °C"], calor: ["verde", "Sin calor", "15.5 °C", "≥ 24 °C"],
+    viento: ["rojo", "Ráfagas dañinas", "8.3 m/s · jue 12:00", "≥ 7 m/s"], rancha: ["ambar", "Racha húmeda", "86 % · 7 h", "≥ 85 %"], nevada: ["verde", "Bajo cota", "3427 m", "≥ 3600 m"] } },
+  { id: "haba", n: "Haba", meta: "Floración · campo abierto", r: {
+    helada: ["verde", "Sin helada", "−6.5 °C", "≤ −8 °C"], calor: ["verde", "Sin calor", "15.5 °C", "≥ 27 °C"],
+    viento: ["verde", "Sin viento", "8.3 m/s", "≥ 12 m/s"], rancha: ["verde", "Sin rancha", "86 %", "≥ 92 %"], nevada: ["verde", "Bajo cota", "3427 m", "≥ 3600 m"] } }
 ];
 const MARK = { rojo: "!!", ambar: "!", verde: "·" };
 const WORD = { rojo: "PELIGRO", ambar: "CUIDADO", verde: "BIEN" };
 const mx = document.getElementById("matrix");
 mx.innerHTML =
   `<thead><tr><th class="label">Cultivo</th>${RISKS.map(([k, n]) => `<th title="${n}"><svg class="ico"><use href="#i-${k}"/></svg><small>${n}</small></th>`).join("")}</tr></thead>` +
-  `<tbody>${CROPS.map((c, i) => `<tr><td class="crop"><div><svg class="ico"><use href="#i-${c.id}"/></svg>${c.n}</div></td>${RISKS.map(([k]) => {
+  `<tbody>${CROPS.map((c, i) => `<tr><td class="crop-cell"><div class="crop-name"><svg class="ico sm"><use href="#i-${c.id}"/></svg>${c.n}</div><div class="crop-meta">${c.meta}</div></td>${RISKS.map(([k]) => {
     const d = c.r[k];
-    return `<td><button class="cell ${d[0]}" data-c="${i}" data-k="${k}" aria-label="${c.n} ${k}: ${WORD[d[0]]}"><span class="m">${MARK[d[0]]}</span><span class="v">${d[0] === "verde" ? "·" : d[1]}</span></button></td>`;
+    return `<td><button class="cell ${d[0]}" data-c="${i}" data-k="${k}" aria-label="${c.n} ${k}: ${WORD[d[0]]}"><span class="m">${MARK[d[0]]}</span><span class="t">${MARK[d[0]] === "·" ? "" : MARK[d[0]] + " "}${d[1]}</span><span class="d">${d[2]}</span></button></td>`;
   }).join("")}</tr>`).join("")}</tbody>`;
 function showCell(btn) {
   mx.querySelectorAll(".cell").forEach((x) => x.classList.toggle("sel", x === btn));
   const c = CROPS[+btn.dataset.c], k = btn.dataset.k, d = c.r[k], name = RISKS.find((x) => x[0] === k)[1];
   document.getElementById("cellDetail").innerHTML =
-    `<span class="label">${c.n} · ${name}</span><br><span class="num">${WORD[d[0]]} ${d[1]}</span>` +
-    `<div class="mono" style="font-size:14px; color:var(--ink-2)">${d[2] ? `desde ${d[2]} · ` : ""}límite ${d[3]}</div>`;
+    `<span class="label">${c.n} · ${name}</span><br><span class="num">${WORD[d[0]]} · ${d[1]}</span>` +
+    `<div class="mono" style="font-size:13px; color:var(--ink-2)">${d[2]} · límite ${d[3]}</div>`;
 }
 mx.addEventListener("click", (e) => { const b = e.target.closest(".cell"); if (b) showCell(b); });
 showCell(mx.querySelector(".cell.rojo"));
 
 // ---- Gráfico horario ----
 const chart = document.getElementById("chart");
-const H = 48, start = 12; // empieza a las 12:00
+const H = 48, start = 12;
 const s3 = [], s27 = [];
 for (let i = 0; i < H; i++) {
-  const h = (start + i) % 24;
-  const diurnal = Math.cos(((h - 14) / 24) * 2 * Math.PI);
-  const coldNight = i > 8 && i < 20 ? -4.5 * Math.sin(((i - 8) / 12) * Math.PI) : 0;
-  s3.push(+(7 + 9 * diurnal + coldNight).toFixed(1));
-  s27.push(+(8.5 + 6 * diurnal + coldNight * 0.4).toFixed(1));
+  const h = (start + i) % 24, diurnal = Math.cos(((h - 14) / 24) * 2 * Math.PI);
+  const cold = i > 8 && i < 20 ? -4.5 * Math.sin(((i - 8) / 12) * Math.PI) : 0;
+  s3.push(+(7 + 9 * diurnal + cold).toFixed(1));
+  s27.push(+(8.5 + 6 * diurnal + cold * 0.4).toFixed(1));
 }
 function drawChart() {
   const dpr = window.devicePixelRatio || 1, W = chart.clientWidth, Hh = chart.clientHeight;
   chart.width = W * dpr; chart.height = Hh * dpr;
-  const ctx = chart.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, Hh);
-  const pad = { l: 40, r: 12, t: 12, b: 28 }, pw = W - pad.l - pad.r, ph = Hh - pad.t - pad.b;
-  const yMin = -10, yMax = 18;
+  const ctx = chart.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
+  const pad = { l: 40, r: 12, t: 12, b: 28 }, pw = W - pad.l - pad.r, ph = Hh - pad.t - pad.b, yMin = -10, yMax = 18;
   const X = (i) => pad.l + (i / (H - 1)) * pw, Y = (v) => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
-  // noches
   ctx.fillStyle = "#e7e3d8";
   for (let i = 0; i < H; i++) { const h = (start + i) % 24; if (h >= 18 || h < 6) ctx.fillRect(X(i) - pw / (H - 1) / 2, pad.t, pw / (H - 1) + 0.5, ph); }
-  // cuadrícula
   ctx.strokeStyle = "#d9d4c6"; ctx.lineWidth = 1; ctx.fillStyle = "#5c5a52"; ctx.font = "12px 'Plex Mono', monospace";
   for (let v = yMin; v <= yMax; v += 7) { ctx.beginPath(); ctx.moveTo(pad.l, Y(v)); ctx.lineTo(W - pad.r, Y(v)); ctx.stroke(); ctx.fillText(`${v}°`, 4, Y(v) + 4); }
   for (let i = 0; i < H; i += 6) { const h = (start + i) % 24; ctx.fillText(`${String(h).padStart(2, "0")}h`, X(i) - 10, Hh - 8); }
-  // cero
   ctx.strokeStyle = "#1b1a17"; ctx.beginPath(); ctx.moveTo(pad.l, Y(0)); ctx.lineTo(W - pad.r, Y(0)); ctx.stroke();
-  // límite helada
   ctx.save(); ctx.strokeStyle = "#b23a1e"; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(pad.l, Y(-0.5)); ctx.lineTo(W - pad.r, Y(-0.5)); ctx.stroke(); ctx.restore();
   ctx.fillStyle = "#b23a1e"; ctx.font = "600 12px 'Plex Mono', monospace"; ctx.fillText("HELADA ≤ −0.5°", pad.l + 6, Y(-0.5) - 6);
-  // series
   const line = (s, col, w, dash) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); s.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)))); ctx.stroke(); ctx.restore(); };
   line(s27, "#5c5a52", 2, [5, 4]);
   line(s3, "#1b1a17", 3, []);
-  // mínimo
   const iMin = s3.indexOf(Math.min(...s3));
   ctx.fillStyle = "#b23a1e"; ctx.fillRect(X(iMin) - 4, Y(s3[iMin]) - 4, 8, 8);
   ctx.fillStyle = "#1b1a17"; ctx.fillText(`${s3[iMin]}°`, X(iMin) + 8, Y(s3[iMin]) + 14);
 }
 drawChart();
-window.addEventListener("resize", () => { drawChart(); });
-document.querySelectorAll(".chart-ctl .seg button, .topbar .seg button, .fold .seg button").forEach((b) => b.addEventListener("click", () => {
-  b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+window.addEventListener("resize", drawChart);
+document.fonts.ready.then(() => { drawMaps(); drawChart(); });
+
+// ---- Interacciones menores ----
+document.querySelectorAll(".seg").forEach((g) => g.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+  g.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+})));
+document.querySelectorAll(".todo .btn").forEach((b) => b.addEventListener("click", () => {
+  b.classList.toggle("done"); b.textContent = b.classList.contains("done") ? "✓ Hecho" : "Hecho";
 }));
 </script>
 </body>

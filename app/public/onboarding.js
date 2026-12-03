@@ -91,7 +91,7 @@
     );
 
     L.rectangle([[d.latMin, d.lonMin], [d.latMax, d.lonMax]], {
-      color: "#146c43",
+      color: "#8e9a4b",
       weight: 2,
       dashArray: "6 6",
       fill: false,
@@ -160,7 +160,7 @@
       st.accCircle = null;
     }
     if (o.accuracy) {
-      st.accCircle = L.circle([lat, lon], { radius: o.accuracy, color: "#0d6efd", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(st.map);
+      st.accCircle = L.circle([lat, lon], { radius: o.accuracy, color: "#6a665c", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(st.map);
     }
     if (o.fly !== false) st.map.setView([lat, lon], Math.max(st.map.getZoom(), 12));
 
@@ -179,16 +179,16 @@
     if (myReq !== st.reqId) return;
 
     if (st.cellRect) st.cellRect.setBounds(st.info.cellBounds);
-    else st.cellRect = L.rectangle(st.info.cellBounds, { color: "#f59f00", weight: 2, fillOpacity: 0.18, interactive: false }).addTo(st.map);
+    else st.cellRect = L.rectangle(st.info.cellBounds, { color: "#c8502c", weight: 2, fillOpacity: 0.18, interactive: false }).addTo(st.map);
 
     if (st.info.inDomain) {
-      setStatus("📍 Ubicación dentro de la zona cubierta. Revisa que el marcador esté sobre tu chacra y confirma.", "ok");
+      setStatus("Ubicación dentro de la zona cubierta. Revisa que el marcador esté sobre tu chacra y confirma.", "ok");
     } else {
       const np = st.info.nearestPreset;
       setStatus(
         `Este punto está fuera de la zona que cubre el modelo a 3 km (Cordillera Blanca / sierra de Áncash).` +
           (np ? ` La zona cubierta más cercana es ${np.nombre} (a ${fmt(np.km)} km).` : "") +
-          " Marca tu chacra dentro del recuadro verde.",
+          " Marca tu chacra dentro del recuadro punteado.",
         "warn"
       );
     }
@@ -323,7 +323,7 @@
     $("onbCrops").innerHTML = st.meta.crops
       .map(
         (c) => `<div class="crop-chip ${st.selectedCrops.has(c.id) ? "selected" : ""}" data-crop-id="${c.id}">
-          <div>${c.icono}</div><div>${esc(c.nombre.split(" ")[0])}</div></div>`
+          <svg class="ico lg"><use href="#i-${c.id === "maiz_choclo" ? "maiz" : esc(c.id)}"/></svg><div>${esc(c.nombre.split(" ")[0])}</div></div>`
       )
       .join("");
     $("onbCrops").querySelectorAll(".crop-chip").forEach((chip) =>
@@ -413,13 +413,13 @@
     st.meta = opts.meta;
     const isNew = opts.mode === "nuevo";
     $("onbTitle").textContent = opts.firstRun
-      ? "🌾 Bienvenido a ChacraEscudo 3K"
+      ? "Bienvenido a ChacraEscudo"
       : isNew
-      ? "🌱 Registrar una nueva chacra"
-      : "✏️ Editar datos y ubicación de tu chacra";
+      ? "Registrar una nueva chacra"
+      : "Editar tu chacra";
     $("onbSubtitle").textContent = isNew
-      ? "Para avisarte de heladas, calor, viento, rancha o nevada justo en tu chacra, primero necesitamos saber dónde está."
-      : "Modifica el nombre, agricultor, cultivos o ubicación en el mapa. También puedes borrar esta chacra si ya no la necesitas.";
+      ? "Dinos dónde está tu chacra para avisarte a tiempo de heladas, calor, viento, rancha o nevada."
+      : "Cambia el nombre, los cultivos o la ubicación en el mapa.";
     $("onbFarmFields").classList.remove("hidden");
     $("onbSkip").classList.toggle("hidden", !opts.firstRun);
     $("onbClose").classList.toggle("hidden", !!opts.firstRun);
@@ -432,7 +432,7 @@
       delBtn.title = opts.canDelete === false ? "Debe quedar al menos 1 chacra registrada" : "Borrar esta chacra";
     }
 
-    $("onbConfirm").textContent = isNew ? "✅ Confirmar ubicación y crear mi chacra" : "💾 Guardar cambios";
+    $("onbConfirm").textContent = isNew ? "Crear mi chacra" : "Guardar cambios";
     $("onbResults").innerHTML = "";
     $("onbSearch").value = "";
 

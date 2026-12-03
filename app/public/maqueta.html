@@ -178,15 +178,14 @@ button, select, input, textarea { font-family: inherit; font-size: 14px; color: 
 .bars i { flex: 1; border-radius: 4px; background: var(--card-2); }
 .bars i.hi { background: var(--amber); }
 .bars i.max { background: var(--red); }
-.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.todo li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--card-2); }
-.todo li.extra { display: none; }
-.todo.all li.extra { display: grid; }
-.check { width: 30px; height: 30px; border-radius: 999px; border: 2px solid var(--text-2); background: transparent; cursor: pointer; display: grid; place-items: center; color: transparent; }
-.check.on { background: var(--green); border-color: var(--green); color: #fff; }
-.todo .what { font-weight: 600; font-size: 14px; }
-.todo .why { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--text-2); }
-.link { border: 0; background: none; color: var(--text-2); font-weight: 600; cursor: pointer; padding: 10px 0 0; }
+.alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.alerts li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
+.alerts .lv { width: 10px; height: 34px; border-radius: 999px; }
+.alerts .lv.rojo { background: var(--red); }
+.alerts .lv.ambar { background: var(--amber); }
+.alerts .what { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+.alerts .why { font-size: 12px; color: var(--text-2); }
+.alerts .val { font-size: 15px; white-space: nowrap; }
 
 /* ---------- Semáforo ---------- */
 .priority { border-radius: 14px; background: var(--red); color: #fff; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
@@ -358,14 +357,14 @@ textarea.field { padding: 12px; min-height: 160px; resize: vertical; font-family
       </div>
 
       <section class="card">
-        <div class="card-head"><h2>Qué hacer hoy</h2><span class="end chip rojo">3 urgentes</span></div>
-        <ul class="todo" id="todo">
-          <li><button class="check" aria-label="Marcar hecho"><svg class="ico sm"><use href="#i-check"/></svg></button><div><div class="what">Regar por aspersión antes de medianoche</div><div class="why"><svg class="ico sm"><use href="#i-papa"/></svg>Papa · helada −6.5 °C</div></div></li>
-          <li><button class="check" aria-label="Marcar hecho"><svg class="ico sm"><use href="#i-check"/></svg></button><div><div class="what">Reforzar aporque y colocar tutores</div><div class="why"><svg class="ico sm"><use href="#i-maiz"/></svg>Maíz · viento 8.3 m/s</div></div></li>
-          <li><button class="check" aria-label="Marcar hecho"><svg class="ico sm"><use href="#i-check"/></svg></button><div><div class="what">Proteger con cortavientos</div><div class="why"><svg class="ico sm"><use href="#i-arveja"/></svg>Arveja · viento 8.3 m/s</div></div></li>
-          <li class="extra"><button class="check" aria-label="Marcar hecho"><svg class="ico sm"><use href="#i-check"/></svg></button><div><div class="what">Ventilar y revisar hojas por rancha</div><div class="why"><svg class="ico sm"><use href="#i-papa"/></svg>Papa · humedad 86 %</div></div></li>
+        <div class="card-head"><h2>Cultivos en alerta</h2><span class="end chip rojo">4 de 5</span></div>
+        <ul class="alerts">
+          <li><span class="lv rojo"></span><div><div class="what"><svg class="ico sm"><use href="#i-papa"/></svg>Papa</div><div class="why">Helada advectiva · mié 23:00</div></div><b class="val">−6.5 °C</b></li>
+          <li><span class="lv rojo"></span><div><div class="what"><svg class="ico sm"><use href="#i-maiz"/></svg>Maíz choclo</div><div class="why">Ráfagas de viento · jue 12:00</div></div><b class="val">8.3 m/s</b></li>
+          <li><span class="lv rojo"></span><div><div class="what"><svg class="ico sm"><use href="#i-arveja"/></svg>Arveja</div><div class="why">Ráfagas de viento · jue 12:00</div></div><b class="val">8.3 m/s</b></li>
+          <li><span class="lv rojo"></span><div><div class="what"><svg class="ico sm"><use href="#i-lechuga"/></svg>Lechuga</div><div class="why">Ráfagas de viento · jue 12:00</div></div><b class="val">8.3 m/s</b></li>
+          <li><span class="lv ambar"></span><div><div class="what"><svg class="ico sm"><use href="#i-papa"/></svg>Papa</div><div class="why">Humedad (rancha) · jue 02:00</div></div><b class="val">86 % · 7 h</b></li>
         </ul>
-        <button class="link" id="more">Ver 1 acción más</button>
       </section>
     </div>
 
@@ -414,7 +413,7 @@ textarea.field { padding: 12px; min-height: 160px; resize: vertical; font-family
 <main class="view" id="v-semaforo">
   <section class="card">
     <div class="card-head"><h2>Semáforo multi-riesgo</h2><span class="end muted" style="font-size:12px">Próximas 48 h</span></div>
-    <div class="priority"><svg class="ico lg"><use href="#i-viento"/></svg><div><b>Prioridad hoy: maíz choclo.</b> Viento fuerte (ráfagas dañinas, 8.3 m/s) desde el jueves 03/12 a las 12:00. Reforzar aporque en la base del tallo y colocar tutores.</div></div>
+    <div class="priority"><svg class="ico lg"><use href="#i-viento"/></svg><div><b>Mayor riesgo: maíz choclo.</b> Ráfagas de 8.3 m/s desde el jueves 03/12 a las 12:00, sobre su límite de 7.5 m/s.</div></div>
     <table class="matrix" id="matrix"></table>
     <div class="cell-detail" id="cellDetail"></div>
     <div class="key"><span><i style="background:var(--red)"></i>Peligro !!</span><span><i style="background:var(--amber)"></i>Cuidado !</span><span><i style="background:var(--card-2); outline:1px solid var(--border)"></i>Bien</span></div>
@@ -456,7 +455,7 @@ textarea.field { padding: 12px; min-height: 160px; resize: vertical; font-family
       <div class="crops" id="cropGrid"></div>
     </section>
     <section class="card">
-      <div class="card-head"><h2>Límites por cultivo</h2><span class="end muted" style="font-size:12px">Ajústalos si usas semilla tolerante o cobertura</span></div>
+      <div class="card-head"><h2>Límites por cultivo</h2><span class="end muted" style="font-size:12px">Valores que activan cada alerta</span></div>
       <div id="threshList"></div>
       <button class="btn block">Guardar chacra y límites</button>
     </section>
@@ -471,8 +470,8 @@ textarea.field { padding: 12px; min-height: 160px; resize: vertical; font-family
       <textarea class="field" readonly>ALERTA CHACRAESCUDO · Catucancha (3427 m)
 Helada fuerte el miércoles 2 a las 23:00 (−6.5 °C).
 Viento fuerte el jueves 3 desde las 12:00 (8.3 m/s).
-Papa: regar por aspersión antes de medianoche.
-Maíz: reforzar aporque y colocar tutores.</textarea>
+Cultivos en alerta: papa (helada), maíz, arveja y lechuga (viento).
+Humedad alta 86 % por 7 h desde el jueves 02:00.</textarea>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap">
         <span class="muted" style="font-size:13px">Para WhatsApp o radio comunal</span>
         <button class="btn"><svg class="ico sm" style="vertical-align:-3px"><use href="#i-copiar"/></svg> Copiar</button>
@@ -693,9 +692,6 @@ function drawDay() {
 document.getElementById("windBars").innerHTML = [3, 4, 4.5, 5, 6, 7, 7.8, 8.3, 7.6, 6, 5, 4].map((v) =>
   `<i class="${v >= 8 ? "max" : v >= 7.5 ? "hi" : ""}" style="height:${Math.round((v / 9) * 100)}%"></i>`).join("");
 
-// Qué hacer
-document.getElementById("more").onclick = (e) => { document.getElementById("todo").classList.add("all"); e.target.remove(); };
-document.querySelectorAll(".check").forEach((b) => b.addEventListener("click", () => b.classList.toggle("on")));
 
 // ---------- Semáforo ----------
 const RISKS = [["helada", "Heladas"], ["calor", "Calor"], ["viento", "Viento"], ["rancha", "Rancha"], ["nevada", "Nevada"]];
@@ -772,7 +768,7 @@ const TH = [
   { id: "maiz", n: "Maíz choclo", mod: true, v: [2, 30, 90, 7.5] },
   { id: "arveja", n: "Arveja", mod: false, v: [-1, 27, 88, 8] }
 ];
-document.getElementById("threshList").innerHTML = TH.map((t) => `<div class="thresh"><div class="thresh-head"><svg class="ico"><use href="#i-${t.id}"/></svg>${t.n}<span class="chip ${t.mod ? "ambar" : "verde"}">${t.mod ? "Cambiado" : "Recomendado"}</span></div>
+document.getElementById("threshList").innerHTML = TH.map((t) => `<div class="thresh"><div class="thresh-head"><svg class="ico"><use href="#i-${t.id}"/></svg>${t.n}<span class="chip ${t.mod ? "ambar" : "verde"}">${t.mod ? "Cambiado" : "Por defecto"}</span></div>
   <div class="tgrid"><label>Helada bajo °C<input class="field" value="${t.v[0]}"></label><label>Calor sobre °C<input class="field" value="${t.v[1]}"></label><label>Humedad rancha %<input class="field" value="${t.v[2]}"></label><label>Viento máx. m/s<input class="field" value="${t.v[3]}"></label></div></div>`).join("");
 
 // ---------- Vistas ----------

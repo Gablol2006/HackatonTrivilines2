@@ -510,21 +510,20 @@ function buildBulletins(farmName, elevationM, cropsEvaluated, overallLevel) {
   const criticos = rojos.length > 0 ? rojos : ambares;
 
   if (criticos.length === 0) {
-    const es = `✅ *ChacraEscudo 3K · ${farmName} (${elevationM} m)*\nEstado: VERDE (Sin amenazas en las próximas 48 h).\nTodos tus cultivos (${cropsEvaluated.map((c) => c.nombre).join(", ")}) operan dentro de sus límites seguros. Mantén tu riego habitual.`;
+    const es = `✅ *ChacraEscudo 3K · ${farmName} (${elevationM} m)*\nEstado: VERDE (Sin amenazas en las próximas 48 h).\nTodos los cultivos (${cropsEvaluated.map((c) => c.nombre).join(", ")}) están dentro de sus límites.`;
     const qu = `✅ *ChacraEscudo 3K · ${farmName} (${elevationM} m)*\nAllillanchu! Kay 48 hurakunapiqa manam qasa, sinchi wayra, nitaq rancha kanchu. Muruykikunaqa allinmi kachkan.`;
     return { es, qu };
   }
 
   const linesEs = criticos.map((c) => {
     const rp = c.riesgoPrincipal;
-    return `• *${c.icono} ${c.nombre}*: ${rp.icono} *${rp.nombre}* (${rp.subtipo}, ${rp.valorExtremo}) desde *${rp.horaInicioLima}*.\n  👉 Acción: ${rp.accion}`;
+    return `• *${c.nombre}*: *${rp.nombre}* (${rp.subtipo}, ${rp.valorExtremo}; límite ${rp.umbralTxt}) desde *${rp.horaInicioLima}*.`;
   });
 
   const es =
     `${overallLevel === "rojo" ? "🔴 ALERTA ROJA" : "🟠 ALERTA PREVENTIVA"} · *ChacraEscudo 3K*\n` +
     `📍 ${farmName} (${elevationM} m)\n` +
-    `Cultivos en peligro:\n${linesEs.join("\n")}\n` +
-    `⏱️ Prioriza hoy los lotes marcados antes del inicio del evento.`;
+    `Cultivos en alerta:\n${linesEs.join("\n")}`;
 
   const riskQuechuaMap = {
     helada: "Qasa (helada)",
@@ -542,8 +541,7 @@ function buildBulletins(farmName, elevationM, cropsEvaluated, overallLevel) {
 
   const qu =
     `⚠️ *ChacraEscudo 3K · Willakuy (${farmName}, ${elevationM} m)*\n` +
-    `Allillanchu! Kay 48 hurakunapi muruykikunata qhaway:\n${linesQu.join("\n")}\n` +
-    `👉 Kunan p'unchaw chakraykita waqaychay (qarpay, qatay utaq jampiy).`;
+    `Allillanchu! Kay 48 hurakunapi muruykikunata qhaway:\n${linesQu.join("\n")}`;
 
   return { es, qu };
 }

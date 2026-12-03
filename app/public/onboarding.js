@@ -91,7 +91,7 @@
     );
 
     L.rectangle([[d.latMin, d.lonMin], [d.latMax, d.lonMax]], {
-      color: "#4f6b3a",
+      color: "#8e9a4b",
       weight: 2,
       dashArray: "6 6",
       fill: false,
@@ -160,7 +160,7 @@
       st.accCircle = null;
     }
     if (o.accuracy) {
-      st.accCircle = L.circle([lat, lon], { radius: o.accuracy, color: "#6b6358", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(st.map);
+      st.accCircle = L.circle([lat, lon], { radius: o.accuracy, color: "#6a665c", weight: 1, fillOpacity: 0.08, interactive: false }).addTo(st.map);
     }
     if (o.fly !== false) st.map.setView([lat, lon], Math.max(st.map.getZoom(), 12));
 
@@ -179,16 +179,16 @@
     if (myReq !== st.reqId) return;
 
     if (st.cellRect) st.cellRect.setBounds(st.info.cellBounds);
-    else st.cellRect = L.rectangle(st.info.cellBounds, { color: "#a8741f", weight: 2, fillOpacity: 0.18, interactive: false }).addTo(st.map);
+    else st.cellRect = L.rectangle(st.info.cellBounds, { color: "#c8502c", weight: 2, fillOpacity: 0.18, interactive: false }).addTo(st.map);
 
     if (st.info.inDomain) {
-      setStatus("📍 Ubicación dentro de la zona cubierta. Revisa que el marcador esté sobre tu chacra y confirma.", "ok");
+      setStatus("Ubicación dentro de la zona cubierta. Revisa que el marcador esté sobre tu chacra y confirma.", "ok");
     } else {
       const np = st.info.nearestPreset;
       setStatus(
         `Este punto está fuera de la zona que cubre el modelo a 3 km (Cordillera Blanca / sierra de Áncash).` +
           (np ? ` La zona cubierta más cercana es ${np.nombre} (a ${fmt(np.km)} km).` : "") +
-          " Marca tu chacra dentro del recuadro verde.",
+          " Marca tu chacra dentro del recuadro punteado.",
         "warn"
       );
     }
@@ -323,7 +323,7 @@
     $("onbCrops").innerHTML = st.meta.crops
       .map(
         (c) => `<div class="crop-chip ${st.selectedCrops.has(c.id) ? "selected" : ""}" data-crop-id="${c.id}">
-          <div>${c.icono}</div><div>${esc(c.nombre.split(" ")[0])}</div></div>`
+          <svg class="ico lg"><use href="#i-${c.id === "maiz_choclo" ? "maiz" : esc(c.id)}"/></svg><div>${esc(c.nombre.split(" ")[0])}</div></div>`
       )
       .join("");
     $("onbCrops").querySelectorAll(".crop-chip").forEach((chip) =>

@@ -1,0 +1,8 @@
+# Experimentos locales: predicciones (GB), logs y caché. Se comparten aparte (ver ESTADO.md).
+oof/
+preds/
+logs/
+cache/
+# Registros de corridas (el .gitignore raíz ignora *.csv)
+!runs.csv
+!runs_v2.csv

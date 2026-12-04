@@ -1,0 +1,3 @@
+--name hl45_ema_f3 --w 96 --nb 2 --hl 45 --ema 0.995 --lagset=-3,-2,-1,0,1,2,3
+--name unet64_f3 --arch unet --w 64 --hl 45 --ema 0.995 --lagset=-3,-2,-1,0,1,2,3
+--name hl45_ema_f6 --w 96 --nb 2 --hl 45 --ema 0.995 --lagset=-6,-3,-2,-1,0,1,2,3,6

@@ -3,10 +3,19 @@ data/*
 !data/README.md
 *.npz
 *.csv
+*.zip
+hackathon-ia-pucp-2026.zip
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz
+app/cache/
 salidas/
+
+# Experimentos y checkpoints locales
+train/checkpoints/
+train/ultimo_puntaje.txt
+models/*.ckpt
+mostrar_puntaje.ps1
 
 # Python
 __pycache__/
@@ -18,3 +27,5 @@ venv/
 # Claves y entorno
 .env
 kaggle.json
+# Pesos y estadisticas del modelo final (entregable)
+!models/norm_stats.npz

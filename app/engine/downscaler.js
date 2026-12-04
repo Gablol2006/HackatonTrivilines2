@@ -163,8 +163,8 @@ async function runDownscaling(Xw, times, staticGrid, scenarioId = "live") {
     Y27k[h] = interpolateGfsToWrf(Xw[h][2], mapping);
   }
 
-  let Y3k = await tryPythonInference(Xw, times);
-  let usedBackend = "pytorch_kaggle_weights";
+  let Y3k = scenarioId === "live" ? await tryPythonInference(Xw, times) : null;
+  let usedBackend = Y3k ? "pytorch_kaggle_weights" : "topographic_downscaler_3k";
 
   if (!Y3k) {
     usedBackend = "topographic_downscaler_3k";

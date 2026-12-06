@@ -13,13 +13,7 @@
         "cropId": "papa",
         "etapa": "Brote / Aporque",
         "cobertura": "campo_abierto",
-        "customThresholds": {
-          "tmin_c": -0.5,
-          "tmax_c": 25,
-          "rh_max": 85,
-          "rh_horas": 6,
-          "viento_max": 9
-        }
+        "customThresholds": null
       },
       {
         "cropId": "haba",
@@ -34,7 +28,10 @@
         "customThresholds": null
       }
     ],
-    "accionesLog": []
+    "accionesLog": [],
+    "ubicacionFuente": null,
+    "elevacionReal": null,
+    "lugar": null
   },
   {
     "id": "chacra-mx5j5zwr-38ye",

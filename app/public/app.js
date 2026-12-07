@@ -1,5 +1,6 @@
 "use strict";
 
+const I18N = window.ChacraI18n;
 const state = {
   meta: null,
   chacras: [],
@@ -10,21 +11,24 @@ const state = {
   scenario: "live",
   horas: 48,
   activeLayer: "tmin",
-  mapRes: "3",
   chartVar: "tC",
   chartCropId: null,
-  bulletinLang: "es",
   dayIdx: 0,
-  view: "panel"
+  view: "panel",
+  lang: I18N ? I18N.getLang() : "es"
 };
 
 const $ = (id) => document.getElementById(id);
 const els = {
-  scenarioSelect: $("scenarioSelect"),
+  langSelect: $("langSelect"),
   horizonSelect: $("horizonSelect"),
   btnRefresh: $("btnRefresh"),
-  engineBadge: $("engineBadge"),
-  sourceBanner: $("sourceBanner"),
+  heroSummary: $("heroSummary"),
+  heroBadge: $("heroBadge"),
+  heroTitle: $("heroTitle"),
+  heroAction: $("heroAction"),
+  btnSpeak: $("btnSpeak"),
+  syncStatus: $("syncStatus"),
   themeBtn: $("themeBtn"),
   themeIco: $("themeIco"),
   kpiStatusCard: $("kpiStatusCard"),
@@ -33,11 +37,11 @@ const els = {
   kpiAnticipation: $("kpiAnticipation"),
   kpiAnticipationSub: $("kpiAnticipationSub"),
   ringArc: $("ringArc"),
+  ringLabel: $("ringLabel"),
+  ringSub: $("ringSub"),
   kpiCropsRatio: $("kpiCropsRatio"),
   kpiCropsSub: $("kpiCropsSub"),
   alertList: $("alertList"),
-  kpiGap: $("kpiGap"),
-  kpiGapSub: $("kpiGapSub"),
   days: $("days"),
   dayChart: $("dayChart"),
   dMin: $("dMin"),
@@ -45,6 +49,7 @@ const els = {
   windBars: $("windBars"),
   windMax: $("windMax"),
   windSub: $("windSub"),
+  windTapInfo: $("windTapInfo"),
   timeline: $("timeline"),
   tlStart: $("tlStart"),
   tlStartSub: $("tlStartSub"),
@@ -54,7 +59,6 @@ const els = {
   tlDur: $("tlDur"),
   tiles: $("tiles"),
   mainMap: $("mainMap"),
-  resSeg: $("resSeg"),
   zIn: $("zIn"),
   zOut: $("zOut"),
   btnLocate: $("btnLocate"),
@@ -71,15 +75,11 @@ const els = {
   btnSaveFarm: $("btnSaveFarm"),
   saveToast: $("saveToast"),
   layerTabs: $("layerTabs"),
-  canvas27k: $("canvas27k"),
-  canvas3k: $("canvas3k"),
   legendTitle: $("legendTitle"),
   legendBar: $("legendBar"),
   legendMin: $("legendMin"),
   legendMid: $("legendMid"),
   legendMax: $("legendMax"),
-  gapCallout: $("gapCallout"),
-  hoverReadout: $("hoverReadout"),
   lblHoras: $("lblHoras"),
   priorityBanner: $("priorityBanner"),
   riskMatrixWrap: $("riskMatrixWrap"),
@@ -87,12 +87,6 @@ const els = {
   chartCropSelect: $("chartCropSelect"),
   chartVarTabs: $("chartVarTabs"),
   chartCanvas: $("chartCanvas"),
-  customActionInput: $("customActionInput"),
-  btnLogAction: $("btnLogAction"),
-  actionsLog: $("actionsLog"),
-  bulletinTabs: $("bulletinTabs"),
-  bulletinText: $("bulletinText"),
-  btnCopyBulletin: $("btnCopyBulletin"),
   newFarmModal: $("newFarmModal"),
   newFarmName: $("newFarmName"),
   newFarmFarmer: $("newFarmFarmer"),
@@ -106,7 +100,7 @@ const RISKS = [
   ["helada", "Helada"],
   ["calor", "Calor"],
   ["viento", "Viento"],
-  ["rancha", "Rancha"],
+  ["rancha", "Humedad"],
   ["nevada", "Nevada"]
 ];
 const LEVEL_WORD = { rojo: "Peligro", ambar: "Cuidado", verde: "Bien" };
@@ -133,11 +127,86 @@ const iconId = (cropId) => {
 };
 const svg = (id, cls = "ico sm") => `<svg class="${cls}"><use href="#i-${id}"/></svg>`;
 const cropIcon = (cropId, cls) => svg(iconId(cropId), cls);
-// "Mié 02/12 23:00" → "Mié 23:00" (corto) o "Mié 02/12" (día)
-const shortWhen = (lima) => (lima ? lima.replace(/ \d{2}\/\d{2}/, "") : "");
+const OFFLINE_CACHE_KEY = "ce-offline-cache-v1";
+function formatHour12(h24) {
+  const h = ((Number(h24) % 24) + 24) % 24;
+  const period = h >= 12 ? "p. m." : "a. m.";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:00 ${period}`;
+}
+function shortHour12(h24) {
+  const h = ((Number(h24) % 24) + 24) % 24;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}${h >= 12 ? "p" : "a"}`;
+}
+function formatDateTime12(dateObj) {
+  const d = new Date(dateObj);
+  const h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, "0");
+  const period = h >= 12 ? "p. m." : "a. m.";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${m} ${period}`;
+}
+// "Mié 02/12 23:00" → "Mié 11:00 p. m."
+const shortWhen = (lima) => {
+  if (!lima) return "";
+  const clean = lima.replace(/ \d{2}\/\d{2}/, "");
+  return clean.replace(/(\d{2}):\d{2}$/, (_, hh) => formatHour12(Number(hh)));
+};
 const dayKey = (lima) => (lima ? lima.split(" ").slice(0, 2).join(" ") : "");
 const hourOf = (p) => Number(String(p.timeLima || "").slice(-5, -3));
 const worst = (a, b) => (LEVEL_RANK[a] >= LEVEL_RANK[b] ? a : b);
+const toKmh = (ms) => Math.round(Number(ms || 0) * 3.6);
+const t = (key, vars) => (I18N ? I18N.t(key, vars) : key);
+const riskLabel = (id, short, fallback) => (I18N ? I18N.riskName(id, short) : fallback || id);
+const cropLabel = (crop) => (I18N ? I18N.cropName(crop.cropId || crop.id, crop.nombre) : crop.nombre);
+const levelWord = (lvl) => t(`lvl_${lvl}`);
+function windWord(ms) {
+  return I18N ? I18N.windIntensity(ms) : "Suave";
+}
+function friendlyValue(r) {
+  if (!r || !r.valorExtremo) return "";
+  const v = String(r.valorExtremo);
+  const msMatch = v.match(/([\d.]+)\s*m\/s/i);
+  if (msMatch) {
+    const ms = Number(msMatch[1]);
+    return `${toKmh(ms)} km/h (${windWord(ms)})`;
+  }
+  const rhMatch = v.match(/(\d+)%\s*RH/i);
+  if (rhMatch) return t("hum_val", { v: rhMatch[1] });
+  return v;
+}
+function friendlyRiskName(id, fallback) {
+  return riskLabel(id, false, fallback);
+}
+function friendlySubtipo(id, subtipo, nivel) {
+  if (nivel === "verde") return t("no_risk");
+  if (!subtipo) return "";
+  if (String(subtipo) === "Sin riesgo") return t("no_risk");
+  if (id === "rancha") {
+    const m = String(subtipo).match(/(\d+\s*h)/i);
+    return t("hum_hours_sub", { h: m ? m[1] : "" }).trim();
+  }
+  return subtipo;
+}
+function friendlyEventText(pa) {
+  if (!pa) return t("no_crop_over_limit");
+  const val = friendlyValue(pa);
+  const hrs = pa.horasRiesgo || "";
+  if (pa.id === "rancha") return t("ev_rancha", { val, hrs });
+  if (pa.id === "helada") return t("ev_helada", { val, hrs });
+  if (pa.id === "calor") return t("ev_calor", { val, hrs });
+  if (pa.id === "viento") return t("ev_viento", { val, hrs });
+  if (pa.id === "nevada") return t("ev_nevada", { val });
+  return `${friendlyRiskName(pa.id, pa.nombre)} · ${val}`;
+}
+function formatAffectedCrops(crops, total) {
+  if (!crops || crops.length === 0) return t("no_crop_affected");
+  if (total > 1 && crops.length === total) return t("all_crops", { n: total });
+  const names = crops.map((c) => cropLabel(c).split(" ")[0]);
+  if (names.length <= 3) return names.join(", ");
+  return t("and_more_crops", { first: names.slice(0, 2).join(", "), n: names.length - 2 });
+}
 
 function showToast(msg) {
   els.saveToast.textContent = msg;
@@ -167,30 +236,22 @@ function getColorForValue(val, min, max, palette) {
 }
 function getLayerConfig(layer) {
   const configs = {
-    tmin: { title: "Temp. mínima", min: -6, max: 16, palette: "temp", unit: "°C" },
-    tmax: { title: "Temp. máxima", min: 2, max: 32, palette: "temp", unit: "°C" },
-    rhmax: { title: "Humedad máx.", min: 40, max: 100, palette: "humidity", unit: "%" },
-    wmax: { title: "Viento máx.", min: 1, max: 14, palette: "wind", unit: "m/s" },
-    dem: { title: "Relieve", min: 1200, max: 6000, palette: "dem", unit: "m" }
+    tmin: { title: t("layer_title_tmin"), min: -6, max: 16, palette: "temp", unit: "°C" },
+    tmax: { title: t("layer_title_tmax"), min: 2, max: 32, palette: "temp", unit: "°C" },
+    rhmax: { title: t("layer_title_rhmax"), min: 40, max: 100, palette: "humidity", unit: "%" },
+    wmax: { title: t("layer_title_wmax"), min: 4, max: 50, palette: "wind", unit: "km/h" },
+    dem: { title: t("layer_title_dem"), min: 1200, max: 6000, palette: "dem", unit: "m" }
   };
   return configs[layer] || configs.tmin;
 }
-function layerMatrix(layer, res) {
+function layerMatrix(layer) {
   const maps = state.forecast.maps;
-  if (layer === "dem") return res === "27" ? maps.demSmooth || maps.dem : maps.dem;
-  return res === "27" ? maps.layers27k[layer] : maps.layers3k[layer];
-}
-// Valor de una celda; en 27 km se muestrea el centro de bloques de 9×6 celdas.
-function cellValue(matrix, r, c, is27k) {
-  if (!is27k) return matrix[r][c];
-  const rows = matrix.length;
-  const cols = matrix[0].length;
-  const br = Math.min(rows - 1, Math.floor(r / 9) * 9 + 4);
-  const bc = Math.min(cols - 1, Math.floor(c / 6) * 6 + 3);
-  return matrix[br][bc];
+  if (layer === "dem") return maps.dem;
+  if (layer === "wmax") return maps.layers3k.wmax.map((row) => row.map((v) => Math.round(v * 3.6)));
+  return maps.layers3k[layer];
 }
 // Dibuja la grilla con el norte arriba (fila 0 = sur).
-function paintGrid(canvas, matrix, cfg, is27k) {
+function paintGrid(canvas, matrix, cfg) {
   const ctx = canvas.getContext("2d");
   const rows = matrix.length;
   const cols = matrix[0].length;
@@ -200,26 +261,11 @@ function paintGrid(canvas, matrix, cfg, is27k) {
   for (let r = 0; r < rows; r++) {
     const y = canvas.height - (r + 1) * ch;
     for (let c = 0; c < cols; c++) {
-      ctx.fillStyle = getColorForValue(cellValue(matrix, r, c, is27k), cfg.min, cfg.max, cfg.palette);
+      ctx.fillStyle = getColorForValue(matrix[r][c], cfg.min, cfg.max, cfg.palette);
       ctx.fillRect(Math.floor(c * cw), Math.floor(y), Math.ceil(cw) + 1, Math.ceil(ch) + 1);
     }
   }
   return { ctx, cw, ch };
-}
-function farmDot(ctx, x, y, s) {
-  ctx.save();
-  ctx.fillStyle = "rgba(200,80,44,.3)";
-  ctx.beginPath();
-  ctx.arc(x, y, 13 * s, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#c8502c";
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 3 * s;
-  ctx.beginPath();
-  ctx.arc(x, y, 6.5 * s, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
 }
 
 // ---------- Tema ----------
@@ -244,8 +290,8 @@ function showView(v) {
   if (v === "panel") {
     if (mainMapState.map) mainMapState.map.invalidateSize();
     drawDayChart();
+    renderChart();
   }
-  if (v === "pronostico") renderChart();
   if (v === "chacra" && miniMapState.map) {
     miniMapState.map.invalidateSize();
     if (state.draftFarm) renderFarmMiniMap(state.draftFarm);
@@ -279,9 +325,8 @@ function cellAt(lat, lon) {
 function readoutText(r, c) {
   const cfg = getLayerConfig(state.activeLayer);
   const maps = state.forecast.maps;
-  const v3 = cellValue(layerMatrix(state.activeLayer, "3"), r, c, false);
-  const v27 = cellValue(layerMatrix(state.activeLayer, "27"), r, c, true);
-  return `${maps.dem[r][c]} m · 3 km ${v3} ${cfg.unit} · 27 km ${v27} ${cfg.unit}`;
+  const v3 = layerMatrix(state.activeLayer)[r][c];
+  return t("map_readout_fmt", { dem: maps.dem[r][c], val: v3, unit: cfg.unit });
 }
 
 // ---------- Mapa principal (Leaflet + grilla 3 km) ----------
@@ -303,7 +348,7 @@ function initMainMap() {
   map.on("click mousemove", (e) => {
     if (!state.forecast) return;
     const cell = cellAt(e.latlng.lat, e.latlng.lng);
-    els.mapReadout.textContent = cell ? readoutText(cell.r, cell.c) : "Fuera de la zona del modelo.";
+    els.mapReadout.textContent = cell ? readoutText(cell.r, cell.c) : t("map_outside");
   });
   els.zIn.addEventListener("click", () => map.zoomIn());
   els.zOut.addEventListener("click", () => map.zoomOut());
@@ -317,7 +362,7 @@ function renderMainMap(recenter) {
   const cfg = getLayerConfig(state.activeLayer);
   m.canvas.width = g.cols * 8;
   m.canvas.height = g.rows * 8;
-  paintGrid(m.canvas, layerMatrix(state.activeLayer, state.mapRes), cfg, state.mapRes === "27");
+  paintGrid(m.canvas, layerMatrix(state.activeLayer), cfg);
   const url = m.canvas.toDataURL();
   const bounds = [[d.latMin, d.lonMin], [d.latMax, d.lonMax]];
   if (m.overlay) m.overlay.setUrl(url);
@@ -349,15 +394,7 @@ function renderMaps() {
   const cfg = getLayerConfig(state.activeLayer);
   renderMainMap(false);
 
-  // Comparativa (vista Pronóstico)
-  [[els.canvas27k, "27"], [els.canvas3k, "3"]].forEach(([cv, res]) => {
-    const g = paintGrid(cv, layerMatrix(state.activeLayer, res), cfg, res === "27");
-    const x = (state.draftFarm.col + 0.5) * g.cw;
-    const y = cv.height - (state.draftFarm.row + 0.5) * g.ch;
-    farmDot(g.ctx, x, y, 1.4);
-  });
-
-  els.legendTitle.textContent = `${cfg.title} · ${state.mapRes} km`;
+  els.legendTitle.textContent = `${cfg.title} · 3 km`;
   els.legendBar.style.background = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1]
     .map((t) => getColorForValue(cfg.min + t * (cfg.max - cfg.min), cfg.min, cfg.max, cfg.palette))
     .join(",")})`;
@@ -413,17 +450,15 @@ function renderFarm() {
   renderFarmMiniMap(farm);
 
   const loc = state.evaluation && state.evaluation.location;
-  const p = farmLatLon(farm);
-  const elevExtra = farm.elevacionReal != null ? ` · real ${farm.elevacionReal} m` : "";
-  els.locationChip.textContent = loc
-    ? `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · ${loc.elevationM} m (modelo 3 km)${elevExtra} · celda (${loc.row}, ${loc.col})`
-    : `${p.lat.toFixed(4)}, ${p.lon.toFixed(4)} · celda (${farm.row}, ${farm.col})`;
+  const place = farm.lugar || farm.localidad || t("zone_registered");
+  const elev = farm.elevacionReal != null ? farm.elevacionReal : loc ? loc.elevationM : null;
+  els.locationChip.textContent = elev != null ? `${place} · ${t("height_prefix", { m: elev })}` : place;
 
   const selected = new Set(farm.crops.map((c) => c.cropId));
   els.cropPicker.innerHTML = state.meta.crops
     .map(
       (c) => `<div class="crop-chip ${selected.has(c.id) ? "selected" : ""}" data-crop-id="${esc(c.id)}">
-        ${cropIcon(c.id, "ico lg")}<span>${esc(c.nombre.split(" ")[0])}</span></div>`
+        ${cropIcon(c.id, "ico lg")}<span>${esc(cropLabel(c).split(" ")[0])}</span></div>`
     )
     .join("");
 
@@ -439,24 +474,24 @@ function renderFarm() {
         }" /></label>`;
       return `
       <div class="thresh-card" data-idx="${idx}">
-        <div class="thresh-card-head">${cropIcon(cfg.cropId, "ico")}${esc(meta.nombre)}
-          <span class="end"><span class="chip ${isMod ? "ambar" : ""}">${isMod ? "Cambiado" : "Por defecto"}</span>
-          ${isMod ? `<button class="pill ghost btn-reset-thresh" data-idx="${idx}" title="Volver a los valores por defecto">Restaurar</button>` : ""}</span>
+        <div class="thresh-card-head">${cropIcon(cfg.cropId, "ico")}${esc(cropLabel(meta))}
+          <span class="end"><span class="chip ${isMod ? "ambar" : ""}">${isMod ? t("thresh_changed") : t("thresh_default")}</span>
+          ${isMod ? `<button class="pill ghost btn-reset-thresh" data-idx="${idx}">${t("thresh_restore")}</button>` : ""}</span>
         </div>
         <div class="thresh-inputs">
-          ${num("Helada bajo (°C)", "tmin_c", "0.5")}
-          ${num("Calor sobre (°C)", "tmax_c", "0.5")}
-          ${num("Humedad rancha (%)", "rh_max", "1")}
-          ${num("Horas húmedas", "rh_horas", "1", 'min="2" max="24"')}
-          ${num("Viento máx. (m/s)", "viento_max", "0.5")}
-          <label class="thresh-field">Cobertura<select class="inp-cobertura" data-idx="${idx}">
+          ${num(t("lbl_frost_under"), "tmin_c", "0.5")}
+          ${num(t("lbl_heat_over"), "tmax_c", "0.5")}
+          ${num(t("lbl_hum_high"), "rh_max", "1")}
+          ${num(t("lbl_hum_hours"), "rh_horas", "1", 'min="2" max="24"')}
+          ${num(t("lbl_wind_max"), "viento_max", "0.5")}
+          <label class="thresh-field">${t("lbl_cover")}<select class="inp-cobertura" data-idx="${idx}">
             ${Object.entries(state.meta.coberturas)
               .map(([k, v]) => `<option value="${k}" ${cfg.cobertura === k ? "selected" : ""}>${esc(v.label)}</option>`)
               .join("")}
           </select></label>
-          <label class="thresh-field">Etapa<input type="text" class="inp-etapa" data-idx="${idx}" value="${esc(cfg.etapa || "Desarrollo")}" /></label>
+          <label class="thresh-field">${t("lbl_stage")}<input type="text" class="inp-etapa" data-idx="${idx}" value="${esc(cfg.etapa || "Desarrollo")}" /></label>
         </div>
-        ${cfg.cobertura && cfg.cobertura !== "campo_abierto" ? `<div class="thresh-note">Con cobertura, los límites efectivos se ajustan automáticamente.</div>` : ""}
+        ${cfg.cobertura && cfg.cobertura !== "campo_abierto" ? `<div class="thresh-note">${t("cover_note")}</div>` : ""}
       </div>`;
     })
     .join("");
@@ -484,6 +519,26 @@ function renderFarm() {
       state.draftFarm.crops[Number(inp.dataset.idx)].etapa = inp.value;
     });
   });
+  els.cropPicker.querySelectorAll(".crop-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const cropId = chip.dataset.cropId;
+      const list = state.draftFarm.crops || [];
+      const idx = list.findIndex((c) => c.cropId === cropId);
+      if (idx >= 0) {
+        if (list.length <= 1) {
+          showToast(t("toast_min_crop"));
+          return;
+        }
+        list.splice(idx, 1);
+      } else {
+        list.push({ cropId, etapa: "Desarrollo", cobertura: "campo_abierto", customThresholds: null });
+      }
+      state.draftFarm.crops = list;
+      renderFarm();
+      evaluateCurrentFarm();
+    });
+  });
+
   els.thresholdsEditor.querySelectorAll(".btn-reset-thresh").forEach((btn) => {
     btn.addEventListener("click", () => {
       const idx = Number(btn.dataset.idx);
@@ -494,20 +549,6 @@ function renderFarm() {
     });
   });
 
-  renderLog();
-}
-
-function renderLog() {
-  const logs = (state.draftFarm && state.draftFarm.accionesLog) || [];
-  els.actionsLog.innerHTML = logs.length
-    ? logs
-        .map(
-          (l) => `<div class="log-entry"><span class="when">${esc(new Date(l.fecha).toLocaleString("es-PE"))} · ${esc(l.usuario)}</span><br>${esc(
-            l.detalle
-          )}</div>`
-        )
-        .join("")
-    : `<div class="muted small">Sin anotaciones todavía.</div>`;
 }
 
 // ---------- Evaluación: panel, semáforo, pronóstico ----------
@@ -539,22 +580,24 @@ function renderStatus(ev) {
   const s = ev.summary;
   const lvl = s.overallLevel;
   els.kpiStatusCard.className = `chip ${lvl}`;
-  els.kpiOverall.textContent = lvl === "verde" ? "SIN ALERTAS" : LEVEL_WORD[lvl].toUpperCase();
-  els.lblHoras.textContent = String(state.horas);
-  document.querySelectorAll(".lblHoras2").forEach((x) => (x.textContent = String(state.horas)));
+  els.kpiOverall.textContent = lvl === "verde" ? t("badge_no_alerts") : levelWord(lvl).toUpperCase();
+  const hWrap = $("lblHorasWrap");
+  if (hWrap) hWrap.textContent = t("next_hours", { h: state.horas });
+  const h2Wrap = $("lblHoras2Wrap");
+  if (h2Wrap) h2Wrap.textContent = t("next_hours", { h: state.horas });
 
   // Línea de tiempo del evento principal
   const pa = ev.priorityAction;
   if (pa && pa.horaInicioIdx >= 0) {
     const endIdx = Math.min(ev.series3k.length - 1, pa.horaInicioIdx + Math.max(1, pa.horasRiesgo) - 1);
     els.tlStart.textContent = shortWhen(pa.horaInicioLima);
-    els.tlStartSub.textContent = pa.cropNombre;
+    els.tlStartSub.textContent = cropLabel({ cropId: pa.cropId, nombre: pa.cropNombre });
     els.tlEnd.textContent = shortWhen(ev.series3k[endIdx].timeLima);
     els.tlEndSub.textContent = `${ev.location.elevationM} m`;
     els.tlIco.className = `tl-ico ${pa.nivel}`;
     els.tlIco.innerHTML = svg(pa.id);
-    els.kpiPrioritySub.textContent = `${pa.subtipo} · ${pa.valorExtremo} (límite ${pa.umbralTxt})`;
-    els.tlDur.textContent = `${pa.horasRiesgo} h en riesgo`;
+    els.kpiPrioritySub.textContent = friendlyEventText(pa);
+    els.tlDur.textContent = t("hours_at_risk", { h: pa.horasRiesgo });
   } else {
     els.tlStart.textContent = "--";
     els.tlStartSub.textContent = "";
@@ -562,8 +605,8 @@ function renderStatus(ev) {
     els.tlEndSub.textContent = "";
     els.tlIco.className = "tl-ico";
     els.tlIco.innerHTML = svg("hoja");
-    els.kpiPrioritySub.textContent = "Ningún cultivo supera sus límites";
-    els.tlDur.textContent = `Próximas ${state.horas} h`;
+    els.kpiPrioritySub.textContent = t("no_crop_over_limit");
+    els.tlDur.textContent = t("next_hours", { h: state.horas });
   }
 
   // Baldosas por amenaza
@@ -571,27 +614,39 @@ function renderStatus(ev) {
   const values = {
     helada: [s.tMin3k, "°C"],
     calor: [s.tMax3k, "°C"],
-    viento: [s.wMax3k, "m/s"],
+    viento: [toKmh(s.wMax3k), "km/h"],
     rancha: [s.rhMax3k, "%"],
     nevada: [ev.location.elevationM, "m"]
   };
   els.tiles.innerHTML = RISKS.map(([k, n]) => {
     const a = agg[k];
     const [v, u] = values[k];
-    const sub = a.lvl === "verde" ? "Sin riesgo" : shortWhen(a.when) || LEVEL_WORD[a.lvl];
-    return `<div class="tile ${a.lvl}"><div class="t">${svg(k)}${n}</div><div class="v">${v}<small>${u}</small></div><div class="s">${esc(sub)}</div></div>`;
+    const sub = a.lvl === "verde" ? t("no_risk") : shortWhen(a.when) || levelWord(a.lvl);
+    return `<div class="tile ${a.lvl}"><div class="t">${svg(k)}${esc(riskLabel(k, true, n))}</div><div class="v">${v}<small>${u}</small></div><div class="s">${esc(sub)}</div></div>`;
   }).join("");
 
   // Anticipación
   const h = s.anticipationHours;
+  const totalCrops = ev.cropsEvaluated.length;
+  const horizonRef = Math.max(state.horas, h || 0, 1);
   if (h != null) {
-    els.kpiAnticipation.innerHTML = h === 0 ? "Ahora" : `${h} <small>${h === 1 ? "hora" : "horas"}</small>`;
-    els.kpiAnticipationSub.textContent = pa ? `${pa.nombre} · ${shortWhen(pa.horaInicioLima)}` : "";
-    els.ringArc.style.strokeDashoffset = String(RING_LEN * (1 - Math.min(h, state.horas) / state.horas));
+    els.ringLabel.textContent = h === 0 ? t("now") : t("in_hours", { h });
+    els.ringSub.textContent = t("of_hours", { h: horizonRef });
+    els.ringArc.style.strokeDashoffset = String(RING_LEN * (1 - Math.min(h, horizonRef) / horizonRef));
     els.ringArc.style.stroke = `var(--${pa && pa.nivel === "rojo" ? "red" : "amber"})`;
+    let affected = ev.cropsEvaluated.filter(
+      (c) => pa && c.riesgos && c.riesgos[pa.id] && c.riesgos[pa.id].nivel !== "verde"
+    );
+    if (affected.length === 0) affected = ev.cropsEvaluated.filter((c) => c.nivelGeneral !== "verde");
+    els.kpiAnticipation.textContent = pa ? friendlyRiskName(pa.id, pa.nombre) : t("badge_amber");
+    els.kpiAnticipationSub.textContent = pa
+      ? `${shortWhen(pa.horaInicioLima)} · ${formatAffectedCrops(affected, totalCrops)}`
+      : "";
   } else {
-    els.kpiAnticipation.innerHTML = `${state.horas}+ <small>horas</small>`;
-    els.kpiAnticipationSub.textContent = "Sin eventos en el horizonte";
+    els.ringLabel.textContent = `${state.horas}+ h`;
+    els.ringSub.textContent = t("no_alerts_short");
+    els.kpiAnticipation.textContent = t("all_calm");
+    els.kpiAnticipationSub.textContent = t("no_alerts_crops", { n: totalCrops });
     els.ringArc.style.strokeDashoffset = "0";
     els.ringArc.style.stroke = "var(--green)";
   }
@@ -599,19 +654,48 @@ function renderStatus(ev) {
 
 function renderWind(ev) {
   const lim = Math.min(...ev.cropsEvaluated.map((c) => c.thresholds.viento_max).filter(Number.isFinite));
-  const limCrop = ev.cropsEvaluated.find((c) => c.thresholds.viento_max === lim);
   const pts = ev.series3k.slice(0, 24);
   const bars = [];
-  for (let i = 0; i < pts.length; i += 2) bars.push(Math.max(...pts.slice(i, i + 2).map((p) => p.wind)));
-  const top = Math.max(...bars, Number.isFinite(lim) ? lim : 0, 1);
+  for (let i = 0; i < pts.length; i += 2) {
+    const chunk = pts.slice(i, i + 2);
+    bars.push({
+      v: Math.max(...chunk.map((p) => p.wind)),
+      when: chunk[0] ? shortWhen(chunk[0].timeLima) : ""
+    });
+  }
+  const top = Math.max(...bars.map((b) => b.v), Number.isFinite(lim) ? lim : 0, 1);
   els.windBars.innerHTML = bars
-    .map((v) => {
+    .map(({ v, when }) => {
       const cls = Number.isFinite(lim) && v >= lim ? "rojo" : Number.isFinite(lim) && v >= lim * 0.8 ? "ambar" : "";
-      return `<i class="${cls}" style="height:${Math.max(4, Math.round((v / top) * 100))}%" title="${v.toFixed(1)} m/s"></i>`;
+      const kmh = toKmh(v);
+      const info = when ? `${when} · ${kmh} km/h (${windWord(v)})` : `${kmh} km/h (${windWord(v)})`;
+      return `<button type="button" class="bar-btn ${cls}" style="height:${Math.max(8, Math.round((v / top) * 100))}%" data-info="${esc(info)}" title="${esc(info)}" aria-label="${esc(info)}"></button>`;
     })
     .join("");
-  els.windMax.innerHTML = `${ev.summary.wMax3k} <small>m/s</small>`;
-  els.windSub.textContent = Number.isFinite(lim) ? `Límite menor: ${lim} m/s (${limCrop ? limCrop.nombre.split(" ")[0] : ""})` : "";
+  els.windBars.querySelectorAll(".bar-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      els.windBars.querySelectorAll(".bar-btn").forEach((b) => b.classList.toggle("sel", b === btn));
+      if (els.windTapInfo) els.windTapInfo.textContent = btn.dataset.info || "";
+    });
+  });
+  const peakPt = ev.series3k.reduce((best, p) => (!best || p.wind > best.wind ? p : best), null);
+  const peakWhen = peakPt ? shortWhen(peakPt.timeLima) : "";
+  if (els.windTapInfo) {
+    els.windTapInfo.textContent = peakWhen
+      ? t("wind_tap_peak", { when: peakWhen })
+      : t("wind_tap_default");
+  }
+  const windAffected = ev.cropsEvaluated.filter(
+    (c) => c.riesgos && c.riesgos.viento && c.riesgos.viento.nivel !== "verde"
+  );
+  const totalCrops = ev.cropsEvaluated.length;
+  const peakPrefix = peakWhen ? t("wind_peak_prefix", { when: peakWhen }) : "";
+  els.windMax.innerHTML = `${toKmh(ev.summary.wMax3k)} <small>km/h (${windWord(ev.summary.wMax3k)})</small>`;
+  if (windAffected.length > 0) {
+    els.windSub.textContent = t("wind_affects", { peak: peakPrefix, crops: formatAffectedCrops(windAffected, totalCrops) });
+  } else {
+    els.windSub.textContent = t("wind_safe_all", { peak: peakPrefix, n: totalCrops });
+  }
 }
 
 function renderDays(ev) {
@@ -670,12 +754,12 @@ function drawDayChart() {
   const ctx = cv.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  const t = d.pts.map((p) => p.tC);
-  const mn = Math.min(...t);
-  const mx = Math.max(...t);
+  const temps = d.pts.map((p) => p.tC);
+  const mn = Math.min(...temps);
+  const mx = Math.max(...temps);
   const lo = Math.min(mn, d.frost) - 2;
   const hi = mx + 2;
-  const X = (i) => 6 + (i / Math.max(1, t.length - 1)) * (W - 12);
+  const X = (i) => 6 + (i / Math.max(1, temps.length - 1)) * (W - 12);
   const Y = (v) => 6 + (1 - (v - lo) / (hi - lo || 1)) * (H - 12);
   ctx.strokeStyle = cssVar("--text-2");
   ctx.setLineDash([3, 4]);
@@ -687,14 +771,14 @@ function drawDayChart() {
   ctx.setLineDash([]);
   ctx.fillStyle = cssVar("--text-2");
   ctx.font = "11px Manrope, sans-serif";
-  ctx.fillText(`helada ${d.frost}°`, 6, Y(d.frost) - 4);
+  ctx.fillText(t("frost_line", { v: d.frost }), 6, Y(d.frost) - 4);
   ctx.strokeStyle = "#c8502c";
   ctx.lineWidth = 2;
   ctx.lineJoin = "round";
   ctx.beginPath();
-  t.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
+  temps.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
   ctx.stroke();
-  const iMin = t.indexOf(mn);
+  const iMin = temps.indexOf(mn);
   ctx.fillStyle = cssVar("--card");
   ctx.strokeStyle = cssVar("--text");
   ctx.lineWidth = 2;
@@ -715,42 +799,44 @@ function renderAlertList(ev) {
     ? alerts
         .map((c) => {
           const r = c.riesgoPrincipal;
-          return `<li><span class="lv ${c.nivelGeneral}"></span><div><div class="what">${cropIcon(c.cropId)}${esc(c.nombre)}</div><div class="why">${esc(
-            r.subtipo
-          )}${r.horaInicioLima ? ` · ${esc(shortWhen(r.horaInicioLima))}` : ""}</div></div><b class="val">${esc(r.valorExtremo)}</b></li>`;
+          return `<li><span class="lv ${c.nivelGeneral}"></span><div><div class="what">${cropIcon(c.cropId)}${esc(cropLabel(c))}</div><div class="why">${esc(
+            friendlySubtipo(r.id, r.subtipo, r.nivel)
+          )}${r.horaInicioLima ? ` · ${esc(shortWhen(r.horaInicioLima))}` : ""}</div></div><b class="val">${esc(friendlyValue(r))}</b></li>`;
         })
         .join("")
-    : `<li class="empty">Ningún cultivo fuera de sus límites en las próximas ${state.horas} h.</li>`;
+    : `<li class="empty">${esc(t("no_crops_alert", { h: state.horas }))}</li>`;
   const n = s.cropsRed + s.cropsAmber;
   els.kpiCropsRatio.className = `end chip ${s.overallLevel}`;
-  els.kpiCropsRatio.textContent = `${n} de ${s.cropsTotal}`;
-  els.kpiCropsSub.textContent = `${s.cropsRed} en peligro · ${s.cropsAmber} en cuidado · ${s.cropsGreen} bien`;
+  els.kpiCropsRatio.textContent = t("crops_ratio", { n, total: s.cropsTotal });
+  els.kpiCropsSub.textContent = t("crops_summary", { red: s.cropsRed, amber: s.cropsAmber, green: s.cropsGreen });
 }
 
 function renderSemaforo(ev) {
   const pa = ev.priorityAction;
   els.priorityBanner.className = `priority ${pa ? pa.nivel : ""}`;
   els.priorityBanner.innerHTML = pa
-    ? `${svg(pa.id, "ico lg")}<div><b>Mayor riesgo: ${esc(pa.cropNombre)}.</b> ${esc(pa.nombre)} (${esc(pa.subtipo)}, ${esc(pa.valorExtremo)}) desde ${esc(
-        pa.horaInicioLima
-      )}. Límite ${esc(pa.umbralTxt)}.</div>`
-    : `${svg("hoja", "ico lg")}<div>Ningún cultivo supera sus límites en las próximas ${state.horas} h.</div>`;
+    ? `${svg(pa.id, "ico lg")}<div><b>${esc(t("major_risk", { crop: cropLabel({ cropId: pa.cropId, nombre: pa.cropNombre }) }))}</b> ${esc(
+        friendlyRiskName(pa.id, pa.nombre)
+      )} ${esc(t("from_when", { when: shortWhen(pa.horaInicioLima) }))}. ${esc(friendlyEventText(pa))}.</div>`
+    : `${svg("hoja", "ico lg")}<div>${esc(t("no_crops_alert", { h: state.horas }))}</div>`;
 
   els.riskMatrixWrap.innerHTML =
-    `<table class="matrix"><thead><tr><th>Cultivo</th>${RISKS.map(([k, n]) => `<th title="${n}">${svg(k, "ico")}<small>${n}</small></th>`).join(
-      ""
-    )}</tr></thead><tbody>` +
+    `<table class="matrix"><thead><tr><th>${esc(t("col_crop"))}</th>${RISKS.map(([k, n]) => {
+      const rn = riskLabel(k, true, n);
+      return `<th title="${esc(rn)}">${svg(k, "ico")}<small>${esc(rn)}</small></th>`;
+    }).join("")}</tr></thead><tbody>` +
     ev.cropsEvaluated
       .map(
         (c, i) =>
-          `<tr><td><div class="crop-name">${cropIcon(c.cropId)}${esc(c.nombre)}</div><div class="crop-meta">${esc(c.etapa)} · ${esc(c.coberturaLabel)}${
-            c.isModified ? " · límites cambiados" : ""
+          `<tr><td><div class="crop-name">${cropIcon(c.cropId)}${esc(cropLabel(c))}</div><div class="crop-meta">${esc(c.etapa)} · ${esc(c.coberturaLabel)}${
+            c.isModified ? ` · ${esc(t("thresh_changed").toLowerCase())}` : ""
           }</div></td>${RISKS.map(([k]) => {
             const r = c.riesgos[k];
-            const detail = r.horaInicioLima ? `${r.valorExtremo} · ${shortWhen(r.horaInicioLima)}` : r.valorExtremo;
-            return `<td><button class="risk-cell ${r.nivel}" data-c="${i}" data-k="${k}" aria-label="${esc(c.nombre)} ${k}: ${LEVEL_WORD[r.nivel]}"><span class="m">${
+            const valTxt = friendlyValue(r);
+            const detail = r.horaInicioLima ? `${valTxt} · ${shortWhen(r.horaInicioLima)}` : valTxt;
+            return `<td><button class="risk-cell ${r.nivel}" data-c="${i}" data-k="${k}" aria-label="${esc(cropLabel(c))} ${k}: ${esc(levelWord(r.nivel))}"><span class="m">${
               LEVEL_MARK[r.nivel]
-            }</span><span class="t">${esc(r.subtipo)}</span><span class="d">${esc(detail)}</span></button></td>`;
+            }</span><span class="t">${esc(friendlySubtipo(k, r.subtipo, r.nivel))}</span><span class="d">${esc(detail)}</span></button></td>`;
           }).join("")}</tr>`
       )
       .join("") +
@@ -758,7 +844,7 @@ function renderSemaforo(ev) {
 
   const first = els.riskMatrixWrap.querySelector(".risk-cell.rojo") || els.riskMatrixWrap.querySelector(".risk-cell.ambar");
   if (first) showCell(first);
-  else els.cellDetail.textContent = "Toca una celda para ver el detalle.";
+  else els.cellDetail.textContent = t("cell_tap_hint");
 }
 
 function showCell(btn) {
@@ -766,26 +852,21 @@ function showCell(btn) {
   els.riskMatrixWrap.querySelectorAll(".risk-cell").forEach((x) => x.classList.toggle("sel", x === btn));
   const c = ev.cropsEvaluated[Number(btn.dataset.c)];
   const r = c.riesgos[btn.dataset.k];
-  els.cellDetail.innerHTML = `<span class="small">${esc(c.nombre)} · ${esc(r.nombre)}</span><br><b>${LEVEL_WORD[r.nivel]} · ${esc(r.subtipo)}</b>
-    <div class="small">${esc(r.valorExtremo)}${r.horaInicioLima ? ` · desde ${esc(r.horaInicioLima)}` : ""}${
-      r.horasRiesgo ? ` · ${r.horasRiesgo} h` : ""
-    } · límite ${esc(r.umbralTxt)}</div>`;
+  const humNote = btn.dataset.k === "rancha" && r.nivel !== "verde" ? `<br>${esc(t("hum_long_note"))}` : "";
+  els.cellDetail.innerHTML = `<span class="small">${esc(cropLabel(c))} · ${esc(friendlyRiskName(btn.dataset.k, r.nombre))}</span><br><b>${esc(
+    levelWord(r.nivel)
+  )} · ${esc(friendlySubtipo(btn.dataset.k, r.subtipo, r.nivel))}</b>
+    <div class="small">${esc(friendlyValue(r))}${r.horaInicioLima ? ` · ${esc(t("from_when", { when: shortWhen(r.horaInicioLima) }))}` : ""}${
+      r.horasRiesgo ? ` · ${esc(t("lasts_hours", { h: r.horasRiesgo }))}` : ""
+    }${humNote}</div>`;
 }
 
 function renderPronostico(ev) {
-  const s = ev.summary;
-  const loc = ev.location;
-  els.kpiGap.textContent = `${s.gapTempMinC > 0 ? "+" : ""}${s.gapTempMinC} °C`;
-  els.kpiGapSub.textContent = "diferencia en la temperatura mínima (3 km − 27 km)";
-  els.gapCallout.textContent =
-    `El pronóstico global promedia el relieve a ${loc.elevation27M} m (mín. ${s.tMin27k} °C). ` +
-    `La chacra está a ${loc.elevationM} m: mín. ${s.tMin3k} °C, máx. ${s.tMax3k} °C.`;
-
   if (!state.chartCropId || !ev.cropsEvaluated.some((c) => c.cropId === state.chartCropId)) {
     state.chartCropId = ev.cropsEvaluated[0] ? ev.cropsEvaluated[0].cropId : null;
   }
   els.chartCropSelect.innerHTML = ev.cropsEvaluated
-    .map((c) => `<option value="${esc(c.cropId)}" ${c.cropId === state.chartCropId ? "selected" : ""}>${esc(c.nombre)}</option>`)
+    .map((c) => `<option value="${esc(c.cropId)}" ${c.cropId === state.chartCropId ? "selected" : ""}>${esc(cropLabel(c))}</option>`)
     .join("");
   renderChart();
 }
@@ -804,23 +885,22 @@ function renderChart() {
   ctx.clearRect(0, 0, W, H);
 
   const s3 = ev.series3k;
-  const s27 = ev.series27k;
   const vKey = state.chartVar;
-  const vals3 = s3.map((p) => p[vKey]);
-  const vals27 = s27.map((p) => p[vKey]);
+  const vals3 = s3.map((p) => (vKey === "wind" ? toKmh(p.wind) : p[vKey]));
   const crop = ev.cropsEvaluated.find((c) => c.cropId === state.chartCropId);
   const thLines = [];
   if (crop) {
     if (vKey === "tC") {
-      thLines.push({ val: crop.thresholds.tmin_c, color: "#5b84a8", label: `Helada ${crop.thresholds.tmin_c}°` });
-      thLines.push({ val: crop.thresholds.tmax_c, color: "#c8502c", label: `Calor ${crop.thresholds.tmax_c}°` });
+      thLines.push({ val: crop.thresholds.tmin_c, color: "#5b84a8", label: t("frost_line", { v: crop.thresholds.tmin_c }) });
+      thLines.push({ val: crop.thresholds.tmax_c, color: "#c8502c", label: t("heat_line", { v: crop.thresholds.tmax_c }) });
     } else if (vKey === "rh") {
-      thLines.push({ val: crop.thresholds.rh_max, color: "#c8502c", label: `Rancha ${crop.thresholds.rh_max}%` });
+      thLines.push({ val: crop.thresholds.rh_max, color: "#c8502c", label: t("hum_line", { v: crop.thresholds.rh_max }) });
     } else {
-      thLines.push({ val: crop.thresholds.viento_max, color: "#c8502c", label: `Viento ${crop.thresholds.viento_max} m/s` });
+      const wLimKmh = toKmh(crop.thresholds.viento_max);
+      thLines.push({ val: wLimKmh, color: "#c8502c", label: t("wind_line", { v: wLimKmh }) });
     }
   }
-  const all = [...vals3, ...vals27, ...thLines.map((t) => t.val)];
+  const all = [...vals3, ...thLines.map((t) => t.val)];
   let yMin = Math.floor(Math.min(...all) - 2);
   let yMax = Math.ceil(Math.max(...all) + 2);
   if (vKey === "rh") {
@@ -853,7 +933,7 @@ function renderChart() {
     ctx.fillText(v.toFixed(0), 6, Y(v) + 4);
   }
   const lblStep = Math.max(1, Math.round(s3.length / Math.max(3, Math.floor(pw / 70))));
-  for (let i = 0; i < s3.length; i += lblStep) ctx.fillText(`${String(hourOf(s3[i])).padStart(2, "0")}h`, X(i) - 12, H - 6);
+  for (let i = 0; i < s3.length; i += lblStep) ctx.fillText(shortHour12(hourOf(s3[i])), X(i) - 10, H - 6);
 
   thLines.forEach((th) => {
     ctx.save();
@@ -880,56 +960,211 @@ function renderChart() {
     ctx.stroke();
     ctx.restore();
   };
-  line(vals27, cssVar("--text-2"), 2, [5, 4]);
   line(vals3, "#8e9a4b", 3, []);
 }
 
-function renderBulletin() {
-  if (!state.evaluation) return;
-  els.bulletinText.value = state.bulletinLang === "qu" ? state.evaluation.bulletins.qu : state.evaluation.bulletins.es;
+let lastSpeechText = "";
+
+function buildSpeechSummary(ev) {
+  const lang = state.lang;
+  const rawFarm = (state.draftFarm && state.draftFarm.nombre) || t("nav_chacra");
+  const farmName = I18N ? I18N.replaceDigitsInText(rawFarm, lang) : rawFarm;
+  const pa = ev.priorityAction;
+  const s = ev.summary;
+  if (!pa || s.overallLevel === "verde") {
+    return t("speech_safe", {
+      farm: farmName,
+      n: I18N ? I18N.numberToWords(ev.cropsEvaluated.length, lang) : ev.cropsEvaluated.length,
+      h: I18N ? I18N.numberToWords(state.horas, lang) : state.horas
+    });
+  }
+  const lvlWord = s.overallLevel === "rojo" ? t("speech_lvl_red") : t("speech_lvl_amber");
+  let affected = ev.cropsEvaluated.filter(
+    (c) => c.riesgos && c.riesgos[pa.id] && c.riesgos[pa.id].nivel !== "verde"
+  );
+  if (affected.length === 0) affected = ev.cropsEvaluated.filter((c) => c.nivelGeneral !== "verde");
+  const cropsTxt = I18N ? I18N.spokenCrops(affected, ev.cropsEvaluated.length, lang) : formatAffectedCrops(affected, ev.cropsEvaluated.length);
+  const whenTxt = I18N ? I18N.spokenWhen(pa.horaInicioLima, lang) : shortWhen(pa.horaInicioLima);
+  const riskTxt = friendlyRiskName(pa.id, pa.nombre);
+  const detailTxt = I18N ? I18N.spokenEventText(pa, lang) : friendlyEventText(pa);
+  return t("speech_alert", { lvl: lvlWord, farm: farmName, risk: riskTxt, when: whenTxt, crops: cropsTxt, detail: detailTxt });
+}
+
+function renderHeroSummary(ev) {
+  if (!els.heroSummary) return;
+  const s = ev.summary;
+  const pa = ev.priorityAction;
+  const lvl = s.overallLevel || "verde";
+  els.heroSummary.className = `card hero-summary ${lvl}`;
+  els.heroBadge.className = `chip ${lvl}`;
+  els.heroBadge.textContent = lvl === "rojo" ? t("badge_red") : lvl === "ambar" ? t("badge_amber") : t("badge_ok");
+
+  if (pa && pa.horaInicioIdx >= 0) {
+    let affected = ev.cropsEvaluated.filter(
+      (c) => c.riesgos && c.riesgos[pa.id] && c.riesgos[pa.id].nivel !== "verde"
+    );
+    if (affected.length === 0) affected = ev.cropsEvaluated.filter((c) => c.nivelGeneral !== "verde");
+    const cropsTxt = formatAffectedCrops(affected, ev.cropsEvaluated.length);
+    els.heroTitle.textContent = t("hero_alert_title", {
+      risk: friendlyRiskName(pa.id, pa.nombre),
+      when: shortWhen(pa.horaInicioLima),
+      crops: cropsTxt
+    });
+    els.heroAction.textContent = friendlyEventText(pa);
+  } else {
+    els.heroTitle.textContent = t("hero_safe_title", { n: ev.cropsEvaluated.length, h: state.horas });
+    els.heroAction.textContent = t("hero_safe_sub");
+  }
+  lastSpeechText = buildSpeechSummary(ev);
+}
+
+function pickVoiceForLang(lang) {
+  const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+  if (!voices.length) return null;
+  const prefs = lang === "qu" ? ["qu", "es-pe", "es"] : lang === "ay" ? ["ay", "es-pe", "es-bo", "es"] : ["es-pe", "es"];
+  for (const p of prefs) {
+    const match = voices.find((v) => (v.lang || "").toLowerCase().startsWith(p));
+    if (match) return match;
+  }
+  return null;
+}
+
+function toggleSpeak() {
+  if (!("speechSynthesis" in window)) {
+    showToast(t("toast_no_voice"));
+    return;
+  }
+  if (window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    if (els.btnSpeak) els.btnSpeak.querySelector("span").textContent = t("btn_speak");
+    return;
+  }
+  if (!lastSpeechText) return;
+  const utter = new SpeechSynthesisUtterance(lastSpeechText);
+  const voice = pickVoiceForLang(state.lang);
+  if (voice) {
+    utter.voice = voice;
+    utter.lang = voice.lang;
+  } else {
+    utter.lang = state.lang === "qu" || state.lang === "ay" ? "es-PE" : "es-PE";
+  }
+  utter.rate = 0.92;
+  utter.onend = () => {
+    if (els.btnSpeak) els.btnSpeak.querySelector("span").textContent = t("btn_speak");
+  };
+  utter.onerror = () => {
+    if (els.btnSpeak) els.btnSpeak.querySelector("span").textContent = t("btn_speak");
+  };
+  if (els.btnSpeak) els.btnSpeak.querySelector("span").textContent = t("btn_stop_speak");
+  window.speechSynthesis.speak(utter);
+}
+
+function saveOfflineSnapshot() {
+  try {
+    if (!state.meta || !state.forecast || !state.evaluation) return;
+    const payload = {
+      savedAt: Date.now(),
+      meta: state.meta,
+      chacras: state.chacras,
+      activeFarmId: state.activeFarmId,
+      horas: state.horas,
+      forecast: state.forecast,
+      evaluation: state.evaluation
+    };
+    localStorage.setItem(OFFLINE_CACHE_KEY, JSON.stringify(payload));
+  } catch (e) {
+    /* almacenamiento lleno o bloqueado */
+  }
+}
+
+function loadOfflineSnapshot() {
+  try {
+    const raw = localStorage.getItem(OFFLINE_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setSyncStatus(isOffline, ts) {
+  if (!els.syncStatus) return;
+  if (!ts) {
+    els.syncStatus.textContent = "";
+    return;
+  }
+  state.lastSync = { isOffline, ts };
+  const timeTxt = formatDateTime12(ts);
+  els.syncStatus.textContent = isOffline
+    ? t("sync_offline", { time: timeTxt })
+    : t("sync_live", { time: timeTxt });
 }
 
 function renderEvaluation() {
   const ev = state.evaluation;
   if (!ev) return;
+  renderHeroSummary(ev);
   renderStatus(ev);
   renderWind(ev);
   renderDays(ev);
   renderAlertList(ev);
   renderSemaforo(ev);
   renderPronostico(ev);
-  renderBulletin();
 }
 
 // ---------- Datos ----------
 async function loadForecast(refresh = false) {
-  els.sourceBanner.textContent = "Calculando el pronóstico…";
-  const data = await api(
-    `/api/pronostico?scenario=${encodeURIComponent(state.scenario)}&horas=${state.horas}&refresh=${refresh ? 1 : 0}`
-  );
+  let data;
+  try {
+    data = await api(
+      `/api/pronostico?scenario=${encodeURIComponent(state.scenario)}&horas=${state.horas}&refresh=${refresh ? 1 : 0}`
+    );
+  } catch (err) {
+    const snap = loadOfflineSnapshot();
+    if (snap && snap.forecast) {
+      state.forecast = snap.forecast;
+      setSyncStatus(true, snap.savedAt);
+      renderMaps();
+      return;
+    }
+    throw err;
+  }
   state.forecast = data;
-  els.engineBadge.textContent = `Modelo 3 km · ${data.inferenceMs} ms · ${data.usedBackend}`;
-  els.sourceBanner.textContent = `${data.sourceLabel} · horizonte ${data.horas} h · act. ${new Date(data.fetchedAt).toLocaleTimeString("es-PE")}`;
+  setSyncStatus(Boolean(data.fallbackUsed), data.fetchedAt || Date.now());
   renderMaps();
 }
 
 async function evaluateCurrentFarm() {
   if (!state.draftFarm) return;
-  const res = await api("/api/evaluar", {
-    method: "POST",
-    body: JSON.stringify({
-      scenario: state.scenario,
-      horas: state.horas,
-      farmName: state.draftFarm.nombre,
-      row: state.draftFarm.row,
-      col: state.draftFarm.col,
-      crops: state.draftFarm.crops
-    })
-  });
+  let res;
+  try {
+    res = await api("/api/evaluar", {
+      method: "POST",
+      body: JSON.stringify({
+        scenario: state.scenario,
+        horas: state.horas,
+        farmName: state.draftFarm.nombre,
+        row: state.draftFarm.row,
+        col: state.draftFarm.col,
+        crops: state.draftFarm.crops
+      })
+    });
+  } catch (err) {
+    const snap = loadOfflineSnapshot();
+    if (snap && snap.evaluation && snap.activeFarmId === state.draftFarm.id) {
+      state.evaluation = snap.evaluation;
+      setSyncStatus(true, snap.savedAt);
+      renderMaps();
+      renderFarm();
+      renderEvaluation();
+      return;
+    }
+    throw err;
+  }
   state.evaluation = res.evaluation;
   renderMaps();
   renderFarm();
   renderEvaluation();
+  saveOfflineSnapshot();
 }
 
 async function saveCurrentFarm() {
@@ -943,34 +1178,7 @@ async function saveCurrentFarm() {
   state.chacras = res.chacras;
   state.draftFarm = cloneFarm(res.chacra);
   await evaluateCurrentFarm();
-  showToast("Chacra y límites guardados.");
-}
-
-async function logFieldAction(detalle) {
-  if (!detalle || !state.draftFarm) return;
-  const res = await api(`/api/chacras/${encodeURIComponent(state.draftFarm.id)}/acciones`, {
-    method: "POST",
-    body: JSON.stringify({ usuario: state.draftFarm.agricultor || "Agricultor Local", detalle })
-  });
-  state.draftFarm = cloneFarm(res.chacra);
-  const idx = state.chacras.findIndex((c) => c.id === res.chacra.id);
-  if (idx >= 0) state.chacras[idx] = res.chacra;
-  renderLog();
-  showToast("Anotado en el cuaderno.");
-}
-
-function attachCompareEvents(canvas) {
-  const read = (e) => {
-    if (!state.forecast || !state.meta) return;
-    const rect = canvas.getBoundingClientRect();
-    const { rows, cols } = state.meta.grid;
-    const c = Math.max(0, Math.min(cols - 1, Math.floor(((e.clientX - rect.left) / rect.width) * cols)));
-    const r = Math.max(0, Math.min(rows - 1, rows - 1 - Math.floor(((e.clientY - rect.top) / rect.height) * rows)));
-    const g = state.meta.grid;
-    els.hoverReadout.textContent = `${g.wrfLats[r].toFixed(2)}, ${g.wrfLons[c].toFixed(2)} · ${readoutText(r, c)}`;
-  };
-  canvas.addEventListener("mousemove", read);
-  canvas.addEventListener("click", read);
+  showToast(t("toast_saved"));
 }
 
 function bindTabs(container, onPick) {
@@ -988,7 +1196,6 @@ async function init() {
   state.meta = meta;
   state.chacras = farmsRes.chacras;
 
-  els.scenarioSelect.innerHTML = meta.scenarios.map((s) => `<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join("");
   els.newFarmPreset.innerHTML = meta.presets.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)} (${p.dem} m)</option>`).join("");
 
   if (state.chacras.length > 0) {
@@ -1002,20 +1209,30 @@ async function init() {
   els.themeIco.setAttribute("href", document.documentElement.getAttribute("data-theme") === "dark" ? "#i-sol" : "#i-luna");
   document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
-  els.scenarioSelect.addEventListener("change", async () => {
-    state.scenario = els.scenarioSelect.value;
-    await loadForecast(false);
-    await evaluateCurrentFarm();
-  });
   els.horizonSelect.addEventListener("change", async () => {
     state.horas = Number(els.horizonSelect.value);
     await loadForecast(false);
     await evaluateCurrentFarm();
   });
+  if (els.langSelect && I18N) {
+    els.langSelect.value = state.lang;
+    I18N.applyDomTranslations(state.lang);
+    els.langSelect.addEventListener("change", () => {
+      state.lang = I18N.setLang(els.langSelect.value);
+      if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
+      I18N.applyDomTranslations(state.lang);
+      if (state.lastSync) setSyncStatus(state.lastSync.isOffline, state.lastSync.ts);
+      renderMaps();
+      renderFarm();
+      renderEvaluation();
+    });
+  }
   els.btnRefresh.addEventListener("click", async () => {
     await loadForecast(true);
     await evaluateCurrentFarm();
-    showToast("Pronóstico actualizado.");
+    showToast(t("toast_updated"));
   });
   els.farmSelect.addEventListener("change", () => {
     const found = state.chacras.find((f) => f.id === els.farmSelect.value);
@@ -1026,18 +1243,12 @@ async function init() {
     evaluateCurrentFarm();
   });
   els.btnSaveFarm.addEventListener("click", saveCurrentFarm);
+  if (els.btnSpeak) els.btnSpeak.addEventListener("click", toggleSpeak);
 
   bindTabs(els.layerTabs, (btn) => {
     state.activeLayer = btn.dataset.layer;
     renderMaps();
   });
-  els.resSeg.querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => {
-      els.resSeg.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-      state.mapRes = b.dataset.res;
-      renderMaps();
-    })
-  );
   bindTabs(els.chartVarTabs, (btn) => {
     state.chartVar = btn.dataset.var;
     renderChart();
@@ -1046,34 +1257,32 @@ async function init() {
     state.chartCropId = els.chartCropSelect.value;
     renderChart();
   });
-  bindTabs(els.bulletinTabs, (btn) => {
-    state.bulletinLang = btn.dataset.lang;
-    renderBulletin();
-  });
   els.riskMatrixWrap.addEventListener("click", (e) => {
     const b = e.target.closest(".risk-cell");
     if (b) showCell(b);
   });
 
-  els.btnCopyBulletin.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(els.bulletinText.value);
-      showToast("Mensaje copiado.");
-    } catch (e) {
-      els.bulletinText.select();
-      showToast("Selecciona y copia el texto manualmente.");
-    }
-  });
-  const logFromInput = () => {
-    const val = els.customActionInput.value.trim();
-    if (!val) return;
-    els.customActionInput.value = "";
-    logFieldAction(val);
+  const closeAllInfo = () => {
+    document.querySelectorAll(".info-pop").forEach((p) => p.classList.add("hidden"));
+    document.querySelectorAll(".info-btn").forEach((b) => b.setAttribute("aria-expanded", "false"));
   };
-  els.btnLogAction.addEventListener("click", logFromInput);
-  els.customActionInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") logFromInput();
+  document.querySelectorAll(".info-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pop = $(btn.dataset.info);
+      if (!pop) return;
+      const willOpen = pop.classList.contains("hidden");
+      closeAllInfo();
+      if (willOpen) {
+        pop.classList.remove("hidden");
+        btn.setAttribute("aria-expanded", "true");
+      }
+    });
   });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".info-pop") && !e.target.closest(".info-btn")) closeAllInfo();
+  });
+
 
   const openNewFarm = (firstRun) => {
     if (!window.ChacraOnboarding) {
@@ -1159,8 +1368,6 @@ async function init() {
     await evaluateCurrentFarm();
   });
 
-  attachCompareEvents(els.canvas3k);
-  attachCompareEvents(els.canvas27k);
   let resizeTimer = null;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
@@ -1185,7 +1392,27 @@ async function init() {
 
 init().catch((err) => {
   console.error(err);
-  els.sourceBanner.textContent = `Error al iniciar: ${err.message}`;
-  els.kpiOverall.textContent = "SIN DATOS";
-  els.kpiPrioritySub.textContent = "No se pudo cargar el pronóstico. Revisa la conexión y actualiza.";
+  const snap = loadOfflineSnapshot();
+  if (snap && snap.meta && snap.forecast && snap.evaluation) {
+    state.meta = snap.meta;
+    state.chacras = snap.chacras || [];
+    state.activeFarmId = snap.activeFarmId || (state.chacras[0] && state.chacras[0].id) || null;
+    state.draftFarm = state.chacras.find((f) => f.id === state.activeFarmId) || state.chacras[0] || null;
+    state.horas = snap.horas || 48;
+    state.forecast = snap.forecast;
+    state.evaluation = snap.evaluation;
+    initMainMap();
+    renderFarm();
+    renderMaps();
+    renderEvaluation();
+    renderMainMap(true);
+    if (I18N) I18N.applyDomTranslations(state.lang);
+    setSyncStatus(true, snap.savedAt);
+    showToast(t("toast_offline"));
+    return;
+  }
+  els.kpiOverall.textContent = t("no_data");
+  els.kpiPrioritySub.textContent = t("no_data_sub");
+  if (els.heroTitle) els.heroTitle.textContent = t("no_conn_title");
+  if (els.heroAction) els.heroAction.textContent = t("no_conn_sub");
 });

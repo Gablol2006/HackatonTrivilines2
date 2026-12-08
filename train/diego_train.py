@@ -21,6 +21,9 @@ p.add_argument('--mode', default='full', choices=['full', 'val']); p.add_argumen
 p.add_argument('--epochs', type=int, default=D.EPOCHS); p.add_argument('--bs', type=int, default=64)
 p.add_argument('--hl', type=float, default=0, help='>0: multiplica sus pesos por recencia 0.5**(|t-centro|/hl días)')
 p.add_argument('--tag', default='', help='sufijo del nombre para variantes, p. ej. _hl45')
+p.add_argument('--w00', type=float, default=1, help='multiplica el peso de las muestras de las 00 UTC (especialista para esa hora)')
+p.add_argument('--mday', type=int, default=0, help='1 = agrega la memoria multi-día del GFS de ThermoUNetV3 (19 canales GFS a los sinópticos, '
+               '10 en la malla WRF y 3 de cobertura a las variables de tiempo)')
 args = p.parse_args()
 t0 = time.time()
 
@@ -47,6 +50,10 @@ if args.hl > 0:   # recencia como en exp.py: centro = inicio del test (full) o m
     center = pd.Timestamp('2024-07-02') if args.mode == 'full' else pd.Timestamp(BLOCKS[args.block]) + pd.Timedelta(days=7)
     dd = np.abs((pd.to_datetime(t_trn, format='%Y%m%d%H') - center).total_seconds().values) / 86400
     sw = sw * 0.5 ** (dd / args.hl); sw = (sw / sw.mean()).astype(np.float32)
+if args.w00 != 1:
+    assert args.tag, 'usa --tag para no mezclar con las semillas normales'
+    sw = (sw * np.where(h_trn == 0, args.w00, 1.0)).astype(np.float32)
+    print(f'[w00] 00 UTC x{args.w00}: {100 * sw[h_trn == 0].sum() / sw.sum():.1f} % del peso', flush=True)
 W_trn, M_trn = D.build_windows_and_masks(D.add_gfs_phys_channels(X_trn), t_trn)
 W_ev, M_ev = D.build_windows_and_masks(D.add_gfs_phys_channels(X_ev), t_ev)
 syn_trn, syn_ev = D.compute_synoptic_17x13(X_trn), D.compute_synoptic_17x13(X_ev)
@@ -55,6 +62,18 @@ Xw_trn, w0_trn, mu_w, sd_w = D.prepare_wrf_compact_v2(W_trn, M_trn, syn_trn, gla
 Xw_ev, w0_ev, _, _ = D.prepare_wrf_compact_v2(W_ev, M_ev, syn_ev, glat, glon, wlat, wlon, sx_8, dz_dx, dz_dy, mu_w, sd_w)
 yb_trn, yb_ev = D.build_gfs_base_v2(w0_trn, d_elev_gfs), D.build_gfs_base_v2(w0_ev, d_elev_gfs)
 tf_trn, tf_ev = D.build_time_features_compact(t_trn, M_trn), D.build_time_features_compact(t_ev, M_ev)
+if args.mday:   # memoria multi-día de ThermoUNetV3 (causal, calculada sobre train + test en orden temporal)
+    assert args.tag, 'usa --tag para no mezclar con las semillas normales'
+    sys.path.insert(0, os.path.join(HERE, 'v3')); import v3_common as C3   # noqa: E402
+    t_all = np.concatenate([ttr, tte]); mg_all, cov_all = C3.compute_multiday_gfs_features(D.add_gfs_phys_channels(np.concatenate([Xtr, Xte], 0)), t_all)
+    mw_all = np.transpose(D.bilinear_interp_s2n(mg_all[..., [0, 1, 4, 5, 6, 7, 8, 13, 14, 15]], glat, glon, wlat, wlon), (0, 3, 1, 2)).astype(np.float32)
+    i_trn = np.where(trm)[0]; i_ev = len(ttr) + np.arange(len(tte)) if args.mode == 'full' else np.where(va)[0]
+    mu = mw_all[i_trn].mean((0, 2, 3), keepdims=True, dtype=np.float64).astype(np.float32); sd = mw_all[i_trn].std((0, 2, 3), keepdims=True, dtype=np.float64).astype(np.float32) + 1e-5
+    Xw_trn = np.concatenate([Xw_trn, (mw_all[i_trn] - mu) / sd], 1).astype(np.float32); Xw_ev = np.concatenate([Xw_ev, (mw_all[i_ev] - mu) / sd], 1).astype(np.float32)
+    syn_trn = np.concatenate([syn_trn, mg_all[i_trn]], -1).astype(np.float32); syn_ev = np.concatenate([syn_ev, mg_all[i_ev]], -1).astype(np.float32)
+    tf_trn = np.concatenate([tf_trn, cov_all[i_trn]], 1).astype(np.float32); tf_ev = np.concatenate([tf_ev, cov_all[i_ev]], 1).astype(np.float32)
+    del mw_all, mg_all
+    print(f'[mday] Xw {Xw_trn.shape[1]} canales | syn {syn_trn.shape[-1]} | tiempo {tf_trn.shape[1]}', flush=True)
 grid_t = torch.tensor(D.make_grid_sample_coords(glat, glon, wlat, wlon), dtype=torch.float32, device=D.DEV)
 topo_t = torch.tensor(topo_bank[None], dtype=torch.float32, device=D.DEV)
 

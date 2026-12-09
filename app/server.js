@@ -33,7 +33,9 @@ const MIME_TYPES = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
-  ".ico": "image/x-icon"
+  ".ico": "image/x-icon",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".woff2": "font/woff2"
 };
 
 function readJsonBody(req) {
@@ -369,7 +371,9 @@ function createAppServer(options = {}) {
 
       if (fs.existsSync(targetPath) && fs.statSync(targetPath).isFile()) {
         const ext = path.extname(targetPath).toLowerCase();
-        res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+        const headers = { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" };
+        if (relPath === "sw.js") headers["Cache-Control"] = "no-cache";
+        res.writeHead(200, headers);
         return fs.createReadStream(targetPath).pipe(res);
       }
 

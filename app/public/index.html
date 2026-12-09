@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#8e9a4b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Amachay" />
   <title>Amachay · Monitor agroclimático (Áncash)</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <script>
     // Tema antes de pintar: preferencia guardada o la del sistema.
     (function () {
@@ -47,6 +53,9 @@
   <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5v10h12v-10M10 19.5v-5h4v5"/></symbol>
   <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v8M9 11c1.5 0 3 1 3 2.5M15 10c-1.5 0-3 1-3 2.5"/></symbol>
   <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4h3.5l4.5 4V6L7.5 10zM15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
+  <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3.5 9.5h17"/></symbol>
+  <symbol id="i-instalar" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
 </svg>
 
 <header class="topbar">
@@ -81,7 +90,12 @@
         <span class="chip" id="heroBadge">CARGANDO</span>
         <span class="muted small" id="syncStatus"></span>
       </div>
-      <button type="button" class="btn-speak" id="btnSpeak"><svg class="ico sm"><use href="#i-audio"/></svg><span data-i18n="btn_speak">Escuchar resumen</span></button>
+      <div class="hero-actions">
+        <button type="button" class="btn-speak" id="btnSpeak"><svg class="ico sm"><use href="#i-audio"/></svg><span data-i18n="btn_speak">Escuchar resumen</span></button>
+        <button type="button" class="btn-speak" id="btnAlerts"><svg class="ico sm"><use href="#i-campana"/></svg><span data-i18n="btn_alerts_off">Activar alertas</span></button>
+        <button type="button" class="btn-speak hidden" id="btnCalendar"><svg class="ico sm"><use href="#i-calendario"/></svg><span data-i18n="btn_calendar">Aviso sin señal</span></button>
+        <button type="button" class="btn-speak hidden" id="btnInstall"><svg class="ico sm"><use href="#i-instalar"/></svg><span data-i18n="btn_install">Instalar app</span></button>
+      </div>
     </div>
     <p class="hero-title" id="heroTitle" data-i18n="hero_loading">Revisando el clima de tu chacra…</p>
     <p class="hero-action" id="heroAction"></p>

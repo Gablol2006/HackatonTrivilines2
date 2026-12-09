@@ -28,6 +28,9 @@ const els = {
   heroTitle: $("heroTitle"),
   heroAction: $("heroAction"),
   btnSpeak: $("btnSpeak"),
+  btnAlerts: $("btnAlerts"),
+  btnCalendar: $("btnCalendar"),
+  btnInstall: $("btnInstall"),
   syncStatus: $("syncStatus"),
   themeBtn: $("themeBtn"),
   themeIco: $("themeIco"),
@@ -1235,6 +1238,10 @@ function renderHeroSummary(ev) {
     els.heroAction.textContent = t("hero_safe_sub");
   }
   lastSpeechText = buildSpeechSummary(ev);
+  if (els.btnCalendar) {
+    els.btnCalendar.classList.toggle("hidden", !(pa && pa.horaInicioIdx >= 0));
+  }
+  maybeNotifyEvaluation(ev);
 }
 
 function pickVoiceForLang(lang) {
@@ -1276,6 +1283,189 @@ function toggleSpeak() {
   };
   if (els.btnSpeak) els.btnSpeak.querySelector("span").textContent = t("btn_stop_speak");
   window.speechSynthesis.speak(utter);
+}
+
+const ALERTS_KEY = "ce-alerts-on";
+const LAST_NOTIF_KEY = "ce-last-notif";
+let swRegistration = null;
+let deferredInstallPrompt = null;
+
+function isAlertsEnabled() {
+  try {
+    return localStorage.getItem(ALERTS_KEY) === "1" && "Notification" in window && Notification.permission === "granted";
+  } catch (e) {
+    return false;
+  }
+}
+
+function updateAlertsButton() {
+  if (!els.btnAlerts) return;
+  const active = isAlertsEnabled();
+  els.btnAlerts.classList.toggle("active", active);
+  const span = els.btnAlerts.querySelector("span");
+  if (span) span.textContent = t(active ? "btn_alerts_on" : "btn_alerts_off");
+}
+
+async function showSystemNotification(title, body, tag) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const opts = {
+    body,
+    icon: "/icon-192.png",
+    badge: "/icon-192.png",
+    tag: tag || "amachay-alerta",
+    renotify: true
+  };
+  if (swRegistration && swRegistration.showNotification) {
+    await swRegistration.showNotification(title, opts);
+    return;
+  }
+  new Notification(title, opts);
+}
+
+async function toggleAlerts() {
+  if (!("Notification" in window)) {
+    showToast(t("toast_alerts_unsupported"));
+    return;
+  }
+  if (isAlertsEnabled()) {
+    try { localStorage.setItem(ALERTS_KEY, "0"); } catch (e) {}
+    updateAlertsButton();
+    showToast(t("toast_alerts_off"));
+    return;
+  }
+  const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (perm !== "granted") {
+    try { localStorage.setItem(ALERTS_KEY, "0"); } catch (e) {}
+    updateAlertsButton();
+    showToast(t("toast_alerts_denied"));
+    return;
+  }
+  try {
+    localStorage.setItem(ALERTS_KEY, "1");
+    localStorage.removeItem(LAST_NOTIF_KEY);
+  } catch (e) {}
+  updateAlertsButton();
+  showToast(t("toast_alerts_on"));
+
+  const ev = state.evaluation;
+  const farmName = (state.draftFarm && state.draftFarm.nombre) || t("nav_chacra");
+  if (ev && ev.priorityAction && ev.priorityAction.horaInicioIdx >= 0) {
+    await maybeNotifyEvaluation(ev, true);
+  } else {
+    await showSystemNotification(
+      t("notif_ready_title", { farm: farmName }),
+      t("notif_ready_body"),
+      "amachay-ready"
+    );
+  }
+}
+
+async function maybeNotifyEvaluation(ev, force = false) {
+  if (!isAlertsEnabled() || !ev || !ev.priorityAction || ev.priorityAction.horaInicioIdx < 0) return;
+  const pa = ev.priorityAction;
+  const farmId = (state.draftFarm && state.draftFarm.id) || "farm";
+  const farmName = (state.draftFarm && state.draftFarm.nombre) || t("nav_chacra");
+  const key = `${farmId}:${pa.id}:${pa.horaInicioLima}`;
+  try {
+    if (!force && localStorage.getItem(LAST_NOTIF_KEY) === key) return;
+    localStorage.setItem(LAST_NOTIF_KEY, key);
+  } catch (e) {}
+
+  let affected = ev.cropsEvaluated.filter(
+    (c) => c.riesgos && c.riesgos[pa.id] && c.riesgos[pa.id].nivel !== "verde"
+  );
+  if (affected.length === 0) affected = ev.cropsEvaluated.filter((c) => c.nivelGeneral !== "verde");
+  const title = `${pa.nivel === "rojo" ? t("badge_red") : t("badge_amber")} · ${farmName}`;
+  const body = `${friendlyRiskName(pa.id, pa.nombre)} (${shortWhen(pa.horaInicioLima)}) · ${formatAffectedCrops(
+    affected,
+    ev.cropsEvaluated.length
+  )}. ${friendlyEventText(pa)}`;
+  await showSystemNotification(title, body, `chacra-${farmId}`);
+}
+
+function utcCompactToIcs(str, addHours = 0) {
+  const y = Number(str.slice(0, 4));
+  const m = Number(str.slice(4, 6)) - 1;
+  const d = Number(str.slice(6, 8));
+  const h = Number(str.slice(8, 10));
+  const dt = new Date(Date.UTC(y, m, d, h + addHours, 0, 0));
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${dt.getUTCFullYear()}${pad(dt.getUTCMonth() + 1)}${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}0000Z`;
+}
+
+function downloadAlertIcs() {
+  const ev = state.evaluation;
+  if (!ev || !ev.priorityAction || ev.priorityAction.horaInicioIdx < 0) return;
+  const pa = ev.priorityAction;
+  const startPt = ev.series3k[pa.horaInicioIdx];
+  if (!startPt || !startPt.timeUtc) return;
+
+  const farmName = (state.draftFarm && state.draftFarm.nombre) || t("nav_chacra");
+  let affected = ev.cropsEvaluated.filter(
+    (c) => c.riesgos && c.riesgos[pa.id] && c.riesgos[pa.id].nivel !== "verde"
+  );
+  if (affected.length === 0) affected = ev.cropsEvaluated.filter((c) => c.nivelGeneral !== "verde");
+
+  const dtStart = utcCompactToIcs(startPt.timeUtc, 0);
+  const dtEnd = utcCompactToIcs(startPt.timeUtc, Math.max(1, pa.horasRiesgo || 1));
+  const nowStr = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const escIcs = (s) => String(s || "").replace(/[\\,;]/g, (m) => "\\" + m).replace(/\r?\n/g, "\\n");
+  const summary = `${friendlyRiskName(pa.id, pa.nombre)} - ${farmName}`;
+  const desc = `${formatAffectedCrops(affected, ev.cropsEvaluated.length)} - ${friendlyEventText(pa)}`;
+
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Amachay//PWA//ES",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:amachay-${Date.now()}@amachay.local`,
+    `DTSTAMP:${nowStr}`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
+    `SUMMARY:${escIcs(summary)}`,
+    `DESCRIPTION:${escIcs(desc)}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT30M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escIcs(summary)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ].join("\r\n");
+
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "alerta-amachay.ics";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t("toast_ics_saved"));
+}
+
+function initPwa() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((reg) => {
+        swRegistration = reg;
+      })
+      .catch(() => {});
+  }
+  updateAlertsButton();
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (els.btnInstall) els.btnInstall.classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (els.btnInstall) els.btnInstall.classList.add("hidden");
+    showToast(t("toast_installed"));
+  });
 }
 
 function saveOfflineSnapshot() {
@@ -1442,6 +1632,7 @@ async function init() {
         window.speechSynthesis.cancel();
       }
       I18N.applyDomTranslations(state.lang);
+      updateAlertsButton();
       if (state.lastSync) setSyncStatus(state.lastSync.isOffline, state.lastSync.ts);
       renderMaps();
       renderFarm();
@@ -1463,6 +1654,18 @@ async function init() {
   });
   els.btnSaveFarm.addEventListener("click", saveCurrentFarm);
   if (els.btnSpeak) els.btnSpeak.addEventListener("click", toggleSpeak);
+  if (els.btnAlerts) els.btnAlerts.addEventListener("click", toggleAlerts);
+  if (els.btnCalendar) els.btnCalendar.addEventListener("click", downloadAlertIcs);
+  if (els.btnInstall) {
+    els.btnInstall.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      els.btnInstall.classList.add("hidden");
+    });
+  }
+  initPwa();
 
   bindTabs(els.layerTabs, (btn) => {
     state.activeLayer = btn.dataset.layer;

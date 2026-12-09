@@ -467,3 +467,8 @@ body.onb-open { overflow: hidden; }
 .adv-note { margin: 8px 0 10px; }
 
 .panel-details { display: grid; gap: 14px; margin-top: 14px; }
+
+/* ---------- PWA acciones en resumen ---------- */
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn-speak.active { background: var(--olive); color: #fff; border-color: var(--olive); }
+.btn-speak.active:hover { background: var(--olive); color: #fff; filter: brightness(0.95); }

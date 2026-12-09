@@ -1,8 +1,8 @@
-# ChacraEscudo 3K
+# Amachay
 
 Monitor agroclimático a 3 km para las chacras de la Cordillera Blanca y la sierra de Áncash.
 
-ChacraEscudo 3K toma el pronóstico global GFS (celdas de unos 27 km) y lo lleva a una grilla de 3 km con un modelo de IA entrenado para la Hackathon IA PUCP 2026. Con ese pronóstico revisa, para cada chacra registrada, qué cultivo va a cruzar sus límites de temperatura, humedad o viento en las próximas 48 horas, a qué hora y por cuánto tiempo.
+Amachay toma el pronóstico global GFS (celdas de unos 27 km) y lo lleva a una grilla de 3 km con un modelo de IA entrenado para la Hackathon IA PUCP 2026. Con ese pronóstico revisa, para cada chacra registrada, qué cultivo va a cruzar sus límites de temperatura, humedad o viento en las próximas 48 horas, a qué hora y por cuánto tiempo.
 
 | | |
 |---|---|
@@ -26,7 +26,7 @@ ChacraEscudo 3K toma el pronóstico global GFS (celdas de unos 27 km) y lo lleva
 
 Pequeños y medianos agricultores de Áncash, y técnicos de cooperativas agrarias, que siembran varios cultivos en la misma chacra: papa, maíz choclo, arveja, haba, lechuga, zanahoria, fresa, palta y arándano.
 
-Un pronóstico de 27 km promedia en una sola celda un valle agrícola y un nevado, así que no muestra el clima real de cada terreno. ChacraEscudo 3K baja el pronóstico a 3 km, ubica la chacra en su celda y compara la curva hora por hora con los límites de cada cultivo.
+Un pronóstico de 27 km promedia en una sola celda un valle agrícola y un nevado, así que no muestra el clima real de cada terreno. Amachay baja el pronóstico a 3 km, ubica la chacra en su celda y compara la curva hora por hora con los límites de cada cultivo.
 
 Evalúa cinco riesgos:
 

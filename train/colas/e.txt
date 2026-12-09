@@ -1,0 +1,3 @@
+--name dec3dil_hl45 --w 96 --nb 2 --dnb 3 --dil 1 --hl 45 --seed 1
+--name since0415 --w 96 --nb 2 --since 2024-04-15 --seed 1
+--name hl45_ema --w 96 --nb 2 --hl 45 --ema 0.995

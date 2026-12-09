@@ -1,0 +1,2 @@
+--name ref --w 96 --nb 2 --seed 1
+--name ref --w 96 --nb 2 --seed 2

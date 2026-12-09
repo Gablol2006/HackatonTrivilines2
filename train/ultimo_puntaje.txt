@@ -1,0 +1,30 @@
+==========================================================================
+  CHACRAESCUDO 3K · REPORTE DE VALIDACION OFICIAL V2 (HACKATHON IA PUCP 2026)
+==========================================================================
+Hardware ejecutado     : cuda (NVIDIA GeForce RTX 3080 Laptop GPU)
+Tiempo total           : 1347.3 s
+Corte temporal         : train < 2024061600 (2599 h) | val >= 2024061600 (336 h, 3h=112 h)
+Configuracion V2       : sw=gentle_cs, loss=ema_rmse
+
+EVOLUCION COMPARATIVA EN VALIDACION OFICIAL (3h UTC Kaggle, mayor es mejor):
+  1) Baseline 1 (Climatologia)                  : 0.0000  | RMSE={'RH': 16.8468, 'T': 2.0231, 'U': 2.2151, 'V': 1.8985}
+  2) Baseline 2 (Starter Notebook Net)          : 0.3349  | RMSE={'RH': 9.8952, 'T': 0.9904, 'U': 1.7325, 'V': 1.6066}
+  3) Pipeline V1 (LB 0.50369)                   : 0.4054  | RMSE={'RH': 8.4297, 'T': 0.812, 'U': 1.5491, 'V': 1.4759}
+  4) V2 Familia ML (DirectGfsRidge)             : 0.2878  | RMSE={'RH': 10.1938, 'T': 1.1812, 'U': 1.7444, 'V': 1.6559} (24h=0.3098)
+  5) V2 Familia 1 (2x AndesDilatedResNetV2)     : 0.4018  | RMSE={'RH': 8.5553, 'T': 0.8114, 'U': 1.5502, 'V': 1.4883} (24h=0.3974)
+  6) V2 Familia 2 (2x AndesCrossAttnNet)        : 0.4054  | RMSE={'RH': 8.3317, 'T': 0.8071, 'U': 1.5522, 'V': 1.4887} (24h=0.3995)
+  7) V2 Familia 3 (2x AndesTemporalGRU)         : 0.3919  | RMSE={'RH': 8.5673, 'T': 0.8319, 'U': 1.5927, 'V': 1.507} (24h=0.3870)
+  8) V2 Promedio Igualitario DL (3 familias)    : 0.4127  | RMSE={'RH': 8.2738, 'T': 0.7916, 'U': 1.5365, 'V': 1.4675} (24h=0.4078)
+  9) ENSAMBLE FINAL V2 CALIBRADO [24h]          : 0.4094  | RMSE={'RH': 8.3787, 'T': 0.8219, 'U': 1.5713, 'V': 1.5003}
+ 10) ENSAMBLE FINAL V2 CALIBRADO [3h UTC]       : 0.4143  | RMSE={'RH': 8.2523, 'T': 0.7908, 'U': 1.5295, 'V': 1.4646}
+
+Pesos calibrados (ResNet, CrossAttn, GRU, Ridge): [(0.2, 0.5, 0.3, 0.0), (0.35, 0.4, 0.25, 0.0), (0.4, 0.35, 0.15, 0.1), (0.35, 0.35, 0.2, 0.1)]
+MEJORA V2 SOBRE V1 (0.4054 -> 0.4143)        : +0.0089
+MEJORA V2 SOBRE STARTER (0.3349 -> 0.4143)   : +0.0794
+
+SKILL INDIVIDUAL POR VARIABLE V2 (cada 3h UTC vs Climatologia):
+  RH (%) : 0.5102  (RMSE 8.2523 vs clim 16.8468)
+  T  (K) : 0.6091  (RMSE 0.7908 vs clim 2.0231)
+  U (m/s): 0.3095  (RMSE 1.5295 vs clim 2.2151)
+  V (m/s): 0.2286  (RMSE 1.4646 vs clim 1.8985)
+==========================================================================

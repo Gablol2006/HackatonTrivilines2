@@ -1,0 +1,4 @@
+--name hl45 --w 96 --nb 2 --hl 45
+--name glob64_hl45 --w 96 --nb 2 --hl 45 --glob 64
+--name dec3dil_hl45 --w 96 --nb 2 --dnb 3 --dil 1 --hl 45
+--name clim_hl45 --base clim --w 96 --nb 2 --hl 45

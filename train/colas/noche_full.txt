@@ -1,0 +1,10 @@
+--name hl45_ema_f3 --w 96 --nb 2 --hl 45 --ema 0.995 --lagset=-3,-2,-1,0,1,2,3 --folds full --seed 0
+--name hl45_ema_f3 --w 96 --nb 2 --hl 45 --ema 0.995 --lagset=-3,-2,-1,0,1,2,3 --folds full --seed 1
+--name hl45_ema_f3 --w 96 --nb 2 --hl 45 --ema 0.995 --lagset=-3,-2,-1,0,1,2,3 --folds full --seed 2
+--name hl45_ema_f3 --w 96 --nb 2 --hl 45 --ema 0.995 --lagset=-3,-2,-1,0,1,2,3 --folds full --seed 3
+--name dec3dil_ema --w 96 --nb 2 --dnb 3 --dil 1 --hl 45 --ema 0.995 --folds full --seed 0
+--name dec3dil_ema --w 96 --nb 2 --dnb 3 --dil 1 --hl 45 --ema 0.995 --folds full --seed 1
+--name unet64 --arch unet --w 64 --hl 45 --ema 0.995 --folds full --seed 0
+--name unet64 --arch unet --w 64 --hl 45 --ema 0.995 --folds full --seed 1
+--name hl45_ema --w 96 --nb 2 --hl 45 --ema 0.995 --folds full --seed 0
+--name hl45_ema --w 96 --nb 2 --hl 45 --ema 0.995 --folds full --seed 1

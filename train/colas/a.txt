@@ -1,0 +1,4 @@
+--name ref --w 96 --nb 2
+--name glob32_hl45 --w 96 --nb 2 --hl 45 --glob 32
+--name since0415 --w 96 --nb 2 --since 2024-04-15
+--name w128_bs128 --w 128 --nb 2 --hl 45 --bs 128 --lr 3e-3

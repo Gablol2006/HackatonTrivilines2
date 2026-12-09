@@ -1,86 +1,5 @@
 [
   {
-    "id": "chacra-san-isidro",
-    "nombre": "Chacra San Isidro",
-    "agricultor": "Don Mateo Quispe",
-    "localidad": "Carhuaz – Valle del Santa",
-    "presetId": "carhuaz",
-    "row": 36,
-    "col": 16,
-    "areaHa": 1.8,
-    "crops": [
-      {
-        "cropId": "maiz_choclo",
-        "etapa": "Floración / Mazorca",
-        "cobertura": "campo_abierto",
-        "customThresholds": null
-      },
-      {
-        "cropId": "fresa",
-        "etapa": "Cosecha",
-        "cobertura": "microtunel",
-        "customThresholds": {
-          "tmin_c": -0.5,
-          "tmax_c": 28.5,
-          "rh_max": 84,
-          "rh_horas": 5,
-          "viento_max": 8.5
-        }
-      },
-      {
-        "cropId": "palto",
-        "etapa": "Cuajado de fruto",
-        "cobertura": "campo_abierto",
-        "customThresholds": null
-      },
-      {
-        "cropId": "lechuga",
-        "etapa": "Desarrollo foliar",
-        "cobertura": "malla_raschel",
-        "customThresholds": null
-      }
-    ],
-    "accionesLog": [
-      {
-        "id": "act-1",
-        "fecha": "2026-12-01T17:30:00Z",
-        "usuario": "Don Mateo Quispe",
-        "detalle": "Microtúneles cerrados en lote de fresa antes de las 17:00 h."
-      }
-    ]
-  },
-  {
-    "id": "parcela-alto-catac",
-    "nombre": "Parcela Comunal Alto Catac",
-    "agricultor": "Cooperativa Valle Blanco",
-    "localidad": "Catac / Recuay – Pampa Altoandina",
-    "presetId": "catac_recuay",
-    "row": 17,
-    "col": 22,
-    "areaHa": 3.5,
-    "crops": [
-      {
-        "cropId": "papa",
-        "etapa": "Tuberización",
-        "cobertura": "campo_abierto",
-        "customThresholds": null
-      },
-      {
-        "cropId": "haba",
-        "etapa": "Floración",
-        "cobertura": "campo_abierto",
-        "customThresholds": null
-      },
-      {
-        "cropId": "arveja",
-        "etapa": "Llenado de vaina",
-        "cobertura": "campo_abierto",
-        "customThresholds": null
-      }
-    ],
-    "accionesLog": []
-  },
-  {
     "id": "fundo-olleros-alto",
     "nombre": "Fundo Cabecera Olleros",
     "agricultor": "Asociación Cordillera Blanca",
@@ -94,13 +13,7 @@
         "cropId": "papa",
         "etapa": "Brote / Aporque",
         "cobertura": "campo_abierto",
-        "customThresholds": {
-          "tmin_c": -0.5,
-          "tmax_c": 25,
-          "rh_max": 85,
-          "rh_horas": 6,
-          "viento_max": 9
-        }
+        "customThresholds": null
       },
       {
         "cropId": "haba",
@@ -111,6 +24,57 @@
       {
         "cropId": "zanahoria",
         "etapa": "Desarrollo de raíz",
+        "cobertura": "campo_abierto",
+        "customThresholds": null
+      }
+    ],
+    "accionesLog": [],
+    "ubicacionFuente": null,
+    "elevacionReal": null,
+    "lugar": null
+  },
+  {
+    "id": "chacra-mx5j5zwr-38ye",
+    "nombre": "Parcela Mi Milagritos",
+    "agricultor": "Ronaldo Arango",
+    "localidad": "Catucancha",
+    "presetId": null,
+    "row": 43,
+    "col": 11,
+    "areaHa": 1,
+    "lat": -9.08685,
+    "lon": -77.79048,
+    "ubicacionFuente": "manual",
+    "elevacionReal": 2289,
+    "lugar": "Catucancha",
+    "crops": [
+      {
+        "cropId": "papa",
+        "etapa": "Desarrollo / Producción",
+        "cobertura": "campo_abierto",
+        "customThresholds": null
+      },
+      {
+        "cropId": "maiz_choclo",
+        "etapa": "Desarrollo / Producción",
+        "cobertura": "campo_abierto",
+        "customThresholds": null
+      },
+      {
+        "cropId": "arveja",
+        "etapa": "Desarrollo / Producción",
+        "cobertura": "campo_abierto",
+        "customThresholds": null
+      },
+      {
+        "cropId": "lechuga",
+        "etapa": "Desarrollo / Producción",
+        "cobertura": "campo_abierto",
+        "customThresholds": null
+      },
+      {
+        "cropId": "haba",
+        "etapa": "Desarrollo / Producción",
         "cobertura": "campo_abierto",
         "customThresholds": null
       }

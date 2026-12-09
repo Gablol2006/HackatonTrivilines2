@@ -1,0 +1,3 @@
+--name clim_hl45 --base clim --w 96 --nb 2 --hl 45 --seed 1
+--name lags6_hl45 --w 96 --nb 2 --hl 45 --lags 6
+--name hl45_ema --w 96 --nb 2 --hl 45 --ema 0.995 --seed 1

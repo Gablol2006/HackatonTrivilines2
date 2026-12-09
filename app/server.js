@@ -14,6 +14,14 @@ const {
   evaluateFarm,
   buildMapLayers
 } = require("./engine/agronomy");
+const {
+  getDomainBounds,
+  isValidCoord,
+  resolveLocation,
+  searchPlaces,
+  getElevation,
+  reverseGeocode
+} = require("./engine/geo_services");
 
 const PUBLIC_DIR = path.resolve(__dirname, "public");
 const DEFAULT_STORAGE_PATH = path.resolve(__dirname, "storage", "chacras.json");
@@ -128,7 +136,8 @@ function createAppServer(options = {}) {
             wrfLons: staticGrid.wrfLons,
             gfsLats: staticGrid.gfsLats,
             gfsLons: staticGrid.gfsLons,
-            demSource: staticGrid.source
+            demSource: staticGrid.source,
+            domain: getDomainBounds(staticGrid)
           },
           presets: staticGrid.presets,
           crops: CROP_CATALOG,
@@ -138,6 +147,39 @@ function createAppServer(options = {}) {
         });
       }
 
+      if (pathname.startsWith("/api/geo/") && req.method === "GET") {
+        const q = parsedUrl.searchParams;
+        if (pathname === "/api/geo/buscar") {
+          try {
+            return sendJson(res, 200, { resultados: await searchPlaces(q.get("q"), staticGrid) });
+          } catch (err) {
+            return sendJson(res, 503, { error: "Búsqueda de lugares no disponible: " + err.message, resultados: [] });
+          }
+        }
+        const lat = Number(q.get("lat"));
+        const lon = Number(q.get("lon"));
+        if (!isValidCoord(lat, lon)) return sendJson(res, 400, { error: "Coordenadas inválidas" });
+
+        if (pathname === "/api/geo/resolver") {
+          return sendJson(res, 200, resolveLocation(staticGrid, lat, lon));
+        }
+        if (pathname === "/api/geo/elevacion") {
+          try {
+            return sendJson(res, 200, { elevacion: await getElevation(lat, lon) });
+          } catch (err) {
+            return sendJson(res, 503, { error: "Altitud no disponible: " + err.message, elevacion: null });
+          }
+        }
+        if (pathname === "/api/geo/reverso") {
+          try {
+            return sendJson(res, 200, await reverseGeocode(lat, lon));
+          } catch (err) {
+            return sendJson(res, 503, { error: "Dirección no disponible: " + err.message, lugar: null });
+          }
+        }
+        return sendJson(res, 404, { error: "Endpoint geo no encontrado" });
+      }
+
       if (pathname === "/api/chacras" && req.method === "GET") {
         return sendJson(res, 200, { chacras: loadChacras() });
       }
@@ -145,8 +187,15 @@ function createAppServer(options = {}) {
       if (pathname === "/api/chacras" && req.method === "POST") {
         const body = await readJsonBody(req);
         const chacras = loadChacras();
-        const row = Math.max(0, Math.min(staticGrid.rows - 1, Number(body.row ?? 35)));
-        const col = Math.max(0, Math.min(staticGrid.cols - 1, Number(body.col ?? 17)));
+        const bLat = Number(body.lat);
+        const bLon = Number(body.lon);
+        const hasCoords = body.lat != null && body.lon != null && isValidCoord(bLat, bLon);
+        const loc = hasCoords ? resolveLocation(staticGrid, bLat, bLon) : null;
+        if (loc && !loc.inDomain) {
+          return sendJson(res, 400, { error: "La ubicación está fuera de la zona cubierta a 3 km (Cordillera Blanca / Áncash)." });
+        }
+        const row = loc ? loc.row : Math.max(0, Math.min(staticGrid.rows - 1, Number(body.row ?? 35)));
+        const col = loc ? loc.col : Math.max(0, Math.min(staticGrid.cols - 1, Number(body.col ?? 17)));
         const id =
           (body.id && String(body.id).trim()) ||
           `chacra-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -160,6 +209,11 @@ function createAppServer(options = {}) {
           row,
           col,
           areaHa: Number(body.areaHa || 1.0),
+          lat: loc ? Number(bLat.toFixed(5)) : staticGrid.wrfLats[row],
+          lon: loc ? Number(bLon.toFixed(5)) : staticGrid.wrfLons[col],
+          ubicacionFuente: body.ubicacionFuente || (loc ? "mapa" : "celda"),
+          elevacionReal: body.elevacionReal != null ? Number(body.elevacionReal) : null,
+          lugar: body.lugar ? String(body.lugar).slice(0, 160) : null,
           crops: Array.isArray(body.crops) && body.crops.length > 0
             ? body.crops
             : [{ cropId: "papa", etapa: "Desarrollo", cobertura: "campo_abierto", customThresholds: null }],
@@ -200,6 +254,19 @@ function createAppServer(options = {}) {
         if (idx === -1) return sendJson(res, 404, { error: "Chacra no encontrada" });
 
         const current = chacras[idx];
+        const pLat = Number(body.lat);
+        const pLon = Number(body.lon);
+        const coordsChanged =
+          body.lat != null && body.lon != null && isValidCoord(pLat, pLon) &&
+          (pLat !== current.lat || pLon !== current.lon);
+        const pLoc = coordsChanged ? resolveLocation(staticGrid, pLat, pLon) : null;
+        if (pLoc && !pLoc.inDomain) {
+          return sendJson(res, 400, { error: "La ubicación está fuera de la zona cubierta a 3 km (Cordillera Blanca / Áncash)." });
+        }
+        if (pLoc) {
+          body.row = pLoc.row;
+          body.col = pLoc.col;
+        }
         const updated = {
           ...current,
           nombre: body.nombre != null ? String(body.nombre).trim() : current.nombre,
@@ -209,7 +276,12 @@ function createAppServer(options = {}) {
           row: body.row != null ? Math.max(0, Math.min(staticGrid.rows - 1, Number(body.row))) : current.row,
           col: body.col != null ? Math.max(0, Math.min(staticGrid.cols - 1, Number(body.col))) : current.col,
           areaHa: body.areaHa != null ? Number(body.areaHa) : current.areaHa,
-          crops: Array.isArray(body.crops) ? body.crops : current.crops
+          crops: Array.isArray(body.crops) ? body.crops : current.crops,
+          lat: pLoc ? Number(pLat.toFixed(5)) : body.row != null || body.col != null ? (body.lat != null ? Number(body.lat) : current.lat) : current.lat,
+          lon: pLoc ? Number(pLon.toFixed(5)) : body.row != null || body.col != null ? (body.lon != null ? Number(body.lon) : current.lon) : current.lon,
+          ubicacionFuente: body.ubicacionFuente || current.ubicacionFuente || null,
+          elevacionReal: body.elevacionReal !== undefined ? body.elevacionReal : current.elevacionReal ?? null,
+          lugar: body.lugar !== undefined ? body.lugar : current.lugar ?? null
         };
         chacras[idx] = updated;
         saveChacras(chacras);

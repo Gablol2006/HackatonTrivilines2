@@ -1,0 +1,1 @@
+--name unet64 --arch unet --w 64 --hl 45 --ema 0.995

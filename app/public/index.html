@@ -89,12 +89,15 @@
   <div class="dash">
     <div class="left">
       <section class="card">
-        <div class="card-head"><h2 data-i18n="card_forecast">Pronóstico</h2><span class="end muted small" data-i18n="peru_time">Hora de Perú</span></div>
+        <div class="card-head">
+          <h2 data-i18n="card_forecast">Pronóstico</h2>
+          <button type="button" id="btnExpandChart" class="end chart-expand-btn" title="Ampliar gráfico" aria-label="Ampliar gráfico">⤢</button>
+        </div>
         <div class="days" id="days"></div>
         <canvas id="dayChart" aria-label="Temperatura del día elegido"></canvas>
         <div class="minmax">
-          <div><b id="dMin">--</b><small data-i18n="min_lbl">Mínima</small></div>
-          <div class="r"><b id="dMax">--</b><small data-i18n="max_lbl">Máxima</small></div>
+          <div><b id="dMin">--</b><small data-i18n="min_lbl">T. mínima</small></div>
+          <div class="r"><b id="dMax">--</b><small data-i18n="max_lbl">T. máxima</small></div>
         </div>
       </section>
 
@@ -148,6 +151,7 @@
       <div class="map-top">
         <button class="search" id="btnLocate" type="button"><svg class="ico sm"><use href="#i-buscar"/></svg><span data-i18n="btn_locate">Buscar o mover mi chacra</span></button>
         <div class="map-ctl">
+          <button id="btnRecenterMap" type="button" class="recenter-btn" title="Centrar en mi chacra" aria-label="Centrar en mi chacra">⌖</button>
           <div class="zoom"><button id="zOut" aria-label="Alejar">−</button><button id="zIn" aria-label="Acercar">+</button></div>
         </div>
       </div>
@@ -327,6 +331,17 @@
         <button id="onbConfirm" type="button" class="btn" disabled>Confirmar ubicación</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="chartModal" class="chart-modal hidden" role="dialog" aria-modal="true" aria-label="Pronóstico detallado">
+  <div class="chart-modal-card">
+    <div class="chart-modal-head">
+      <h3 id="chartModalTitle">Pronóstico detallado</h3>
+      <button type="button" id="btnCloseChartModal" class="chart-expand-btn" aria-label="Cerrar">✕</button>
+    </div>
+    <canvas id="dayChartModal"></canvas>
+    <div id="chartModalMeta" class="chart-modal-meta"></div>
   </div>
 </div>
 

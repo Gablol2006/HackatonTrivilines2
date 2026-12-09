@@ -351,6 +351,11 @@ function initMainMap() {
     els.mapReadout.textContent = cell ? readoutText(cell.r, cell.c) : t("map_outside");
   });
   els.zIn.addEventListener("click", () => map.zoomIn());
+  document.getElementById("btnRecenterMap")?.addEventListener("click", () => {
+    if (!state.draftFarm) return;
+    const p = farmLatLon(state.draftFarm);
+    map.setView([p.lat, p.lon], 11, { animate: true });
+  });
   els.zOut.addEventListener("click", () => map.zoomOut());
 }
 
@@ -742,12 +747,19 @@ function renderDays(ev) {
   drawDayChart();
 }
 
-function drawDayChart() {
-  const cv = els.dayChart;
-  const d = state.days && state.days[state.dayIdx];
+function fmtHour12(pt) {
+  if (!pt || !pt.timeLima) return "";
+  const [hhStr, mmStr] = pt.timeLima.slice(11, 16).split(":");
+  const hh = Number(hhStr);
+  const ampm = hh >= 12 ? "PM" : "AM";
+  const h12 = hh % 12 || 12;
+  return `${h12}:${mmStr} ${ampm}`;
+}
+
+function renderForecastChart(cv, d, detailed = false, hoverIdx = -1) {
   const W = cv.clientWidth;
   const H = cv.clientHeight;
-  if (!d || !W) return;
+  if (!d || !W) return null;
   const dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr;
   cv.height = H * dpr;
@@ -759,36 +771,243 @@ function drawDayChart() {
   const mx = Math.max(...temps);
   const lo = Math.min(mn, d.frost) - 2;
   const hi = mx + 2;
-  const X = (i) => 6 + (i / Math.max(1, temps.length - 1)) * (W - 12);
-  const Y = (v) => 6 + (1 - (v - lo) / (hi - lo || 1)) * (H - 12);
+  const padL = detailed ? 42 : 34;
+  const padR = detailed ? 14 : 8;
+  const padT = detailed ? 14 : 8;
+  const padB = detailed ? 26 : 8;
+  const X = (i) => padL + (i / Math.max(1, temps.length - 1)) * (W - padL - padR);
+  const Y = (v) => padT + (1 - (v - lo) / (hi - lo || 1)) * (H - padT - padB);
+
+  // Eje Y de temperatura basado en los valores reales de la curva
+  const mid = (mn + mx) / 2;
+  let ticks;
+  if (detailed) {
+    const uniq = [...new Set(temps.map((v) => Number(v.toFixed(1))))].sort((a, b) => a - b);
+    if (uniq.length <= 7) {
+      ticks = uniq;
+    } else {
+      ticks = [0, 1, 2, 3, 4, 5, 6].map((k) => uniq[Math.round((k * (uniq.length - 1)) / 6)]);
+      ticks = [...new Set(ticks)];
+    }
+  } else {
+    ticks = mx - mn > 2 ? [mn, mid, mx] : [mn, mx];
+  }
+  if (detailed && ticks.length > 1) {
+    const minGapPx = 26;
+    let minGap = Infinity;
+    for (let i = 1; i < ticks.length; i++) {
+      minGap = Math.min(minGap, Math.abs(Y(ticks[i - 1]) - Y(ticks[i])));
+    }
+    if (minGap > 0 && minGap < minGapPx && H < 640) {
+      const targetH = Math.min(640, Math.round(H * (minGapPx / minGap)));
+      if (targetH > H) {
+        cv.style.height = `${targetH}px`;
+        return renderForecastChart(cv, d, detailed, hoverIdx);
+      }
+    }
+  }
+  ctx.font = detailed ? "11px Manrope, sans-serif" : "10px Manrope, sans-serif";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  ticks.forEach((v) => {
+    const y = Y(v);
+    ctx.strokeStyle = cssVar("--border") || "rgba(0,0,0,0.08)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+    ctx.fillStyle = cssVar("--text-2");
+    ctx.fillText(`${v.toFixed(1)}°`, padL - 6, y);
+  });
+
+  if (detailed && d.pts.length > 1) {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const step = Math.max(1, Math.floor(d.pts.length / 6));
+    for (let i = 0; i < d.pts.length; i += step) {
+      const lbl = fmtHour12(d.pts[i]);
+      if (lbl) ctx.fillText(lbl, X(i), H - padB + 6);
+    }
+  }
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
   ctx.strokeStyle = cssVar("--text-2");
   ctx.setLineDash([3, 4]);
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(0, Y(d.frost));
-  ctx.lineTo(W, Y(d.frost));
+  ctx.moveTo(padL, Y(d.frost));
+  ctx.lineTo(W - padR, Y(d.frost));
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = cssVar("--text-2");
   ctx.font = "11px Manrope, sans-serif";
-  ctx.fillText(t("frost_line", { v: d.frost }), 6, Y(d.frost) - 4);
+  ctx.fillText(t("frost_line", { v: d.frost }), padL + 4, Y(d.frost) - 4);
   ctx.strokeStyle = "#c8502c";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = detailed ? 2.5 : 2;
   ctx.lineJoin = "round";
   ctx.beginPath();
   temps.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
   ctx.stroke();
+
+  if (temps.length > 1) {
+    const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+    grad.addColorStop(0, "rgba(200, 80, 44, 0.16)");
+    grad.addColorStop(1, "rgba(200, 80, 44, 0.0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    temps.forEach((v, i) => (i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))));
+    ctx.lineTo(X(temps.length - 1), H - padB);
+    ctx.lineTo(X(0), H - padB);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   const iMin = temps.indexOf(mn);
-  ctx.fillStyle = cssVar("--card");
-  ctx.strokeStyle = cssVar("--text");
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(X(iMin), Y(mn), 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  els.dMin.textContent = `${mn.toFixed(1)}°`;
-  els.dMax.textContent = `${mx.toFixed(1)}°`;
+  const iMax = temps.indexOf(mx);
+  const drawExtremum = (idx, val, stroke) => {
+    const x = X(idx);
+    const y = Y(val);
+    ctx.save();
+    ctx.fillStyle = stroke;
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    ctx.arc(x, y, detailed ? 10 : 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = stroke;
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = cssVar("--card");
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, detailed ? 5 : 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawExtremum(iMin, mn, "#3b82f6");
+  drawExtremum(iMax, mx, "#c8502c");
+
+  if (detailed && hoverIdx >= 0 && hoverIdx < d.pts.length) {
+    const hx = X(hoverIdx);
+    const hy = Y(temps[hoverIdx]);
+    ctx.save();
+    ctx.strokeStyle = cssVar("--text-2");
+    ctx.setLineDash([2, 3]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hx, padT);
+    ctx.lineTo(hx, H - padB);
+    ctx.moveTo(padL, hy);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = cssVar("--text");
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    const label = `${temps[hoverIdx].toFixed(1)}°C · ${fmtHour12(d.pts[hoverIdx])}`;
+    ctx.font = "600 12px Manrope, sans-serif";
+    const tw = ctx.measureText(label).width + 14;
+    const th = 24;
+    const bx = Math.min(Math.max(padL, hx - tw / 2), W - padR - tw);
+    const by = Math.max(padT, hy - th - 10);
+    ctx.fillStyle = cssVar("--card");
+    ctx.strokeStyle = cssVar("--border") || "rgba(128,128,128,0.4)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, tw, th, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = cssVar("--text");
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, bx + tw / 2, by + th / 2);
+    ctx.restore();
+  }
+  return { mn, mx, iMin, iMax, padL, padR, W };
 }
+
+function drawDayChart() {
+  const d = state.days && state.days[state.dayIdx];
+  const res = renderForecastChart(els.dayChart, d, false);
+  if (!res) return;
+  const { mn, mx, iMin, iMax } = res;
+  const minH = fmtHour12(d.pts[iMin]);
+  const maxH = fmtHour12(d.pts[iMax]);
+  els.dMin.innerHTML = `${mn.toFixed(1)}°C${minH ? `<span class="minmax-time">${minH}</span>` : ""}`;
+  els.dMax.innerHTML = `${mx.toFixed(1)}°C${maxH ? `<span class="minmax-time">${maxH}</span>` : ""}`;
+}
+
+function openChartModal() {
+  const modal = document.getElementById("chartModal");
+  const cv = document.getElementById("dayChartModal");
+  const meta = document.getElementById("chartModalMeta");
+  const title = document.getElementById("chartModalTitle");
+  const d = state.days && state.days[state.dayIdx];
+  if (!modal || !cv || !d) return;
+  const activeDay = els.days.querySelector(".day.on");
+  if (title) {
+    const dayTxt = activeDay ? activeDay.textContent.trim() : "";
+    const fullDays = {
+      Lun: "Lunes",
+      Mar: "Martes",
+      Mié: "Miércoles",
+      Jue: "Jueves",
+      Vie: "Viernes",
+      Sáb: "Sábado",
+      Dom: "Domingo",
+    };
+    const m = dayTxt.match(/^([A-Za-zÁÉÍÓÚáéíóú]+)\s*(\d+)$/);
+    const fullDayTxt = m ? `${fullDays[m[1]] || m[1]} ${m[2]}` : dayTxt;
+    title.textContent = fullDayTxt ? `Pronóstico detallado · ${fullDayTxt}` : "Pronóstico detallado";
+  }
+  modal.classList.remove("hidden");
+  cv.style.height = "";
+  const res = renderForecastChart(cv, d, true);
+  if (res && meta) {
+    const minH = fmtHour12(d.pts[res.iMin]);
+    const maxH = fmtHour12(d.pts[res.iMax]);
+    meta.innerHTML =
+      `<span><b>Mínima:</b> ${res.mn.toFixed(1)}°C${minH ? ` (${minH})` : ""}</span>` +
+      `<span><b>Máxima:</b> ${res.mx.toFixed(1)}°C${maxH ? ` (${maxH})` : ""}</span>` +
+      `<span><b>Helada:</b> ${d.frost}°C</span>`;
+  }
+}
+
+const modalCanvas = document.getElementById("dayChartModal");
+const handleModalHover = (e) => {
+  const d = state.days && state.days[state.dayIdx];
+  if (!modalCanvas || !d || !d.pts.length) return;
+  const rect = modalCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const padL = 42;
+  const padR = 14;
+  const ratio = Math.min(1, Math.max(0, (x - padL) / Math.max(1, rect.width - padL - padR)));
+  const idx = Math.round(ratio * (d.pts.length - 1));
+  renderForecastChart(modalCanvas, d, true, idx);
+};
+modalCanvas?.addEventListener("mousemove", handleModalHover);
+modalCanvas?.addEventListener("click", handleModalHover);
+modalCanvas?.addEventListener("mouseleave", () => {
+  const d = state.days && state.days[state.dayIdx];
+  if (d) renderForecastChart(modalCanvas, d, true, -1);
+});
+
+document.getElementById("btnExpandChart")?.addEventListener("click", openChartModal);
+document.getElementById("btnCloseChartModal")?.addEventListener("click", () => {
+  document.getElementById("chartModal")?.classList.add("hidden");
+});
+document.getElementById("chartModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "chartModal") e.target.classList.add("hidden");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.getElementById("chartModal")?.classList.add("hidden");
+});
 
 function renderAlertList(ev) {
   const s = ev.summary;

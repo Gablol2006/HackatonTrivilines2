@@ -124,7 +124,6 @@
     if (info) {
       html += `
       <div><span>Celda del modelo 3 km</span><b>fila ${info.row}, col ${info.col} · ${fmt(info.dem3k)} m</b></div>
-      <div><span>Altitud que "ve" el GFS 27 km</span><b>${fmt(info.dem27k)} m (${info.dem3k - info.dem27k >= 0 ? "+" : ""}${fmt(info.dem3k - info.dem27k)} m)</b></div>
       <div><span>Cobertura</span><b class="${info.inDomain ? "ok" : "bad"}">${info.inDomain ? "✅ Dentro de la zona 3 km" : "⛔ Fuera de la zona 3 km"}</b></div>`;
     }
     box.innerHTML = html;

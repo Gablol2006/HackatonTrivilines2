@@ -45,21 +45,23 @@
   <symbol id="i-semaforo" viewBox="0 0 24 24"><rect x="7.5" y="2.5" width="9" height="19" rx="4.5"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/></symbol>
   <symbol id="i-grafico" viewBox="0 0 24 24"><path d="M3.5 20.5h17M5 16l4.5-5 4 3 5.5-7"/></symbol>
   <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7M6 9.5v10h12v-10M10 19.5v-5h4v5"/></symbol>
-  <symbol id="i-boletin" viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v8M9 11c1.5 0 3 1 3 2.5M15 10c-1.5 0-3 1-3 2.5"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M4 10v4h3.5l4.5 4V6L7.5 10zM15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></symbol>
 </svg>
 
 <header class="topbar">
   <div class="topbar-in">
     <div class="logo"><span class="logo-mark"><svg class="ico sm"><use href="#i-escudo"/></svg></span><span class="hide-sm">ChacraEscudo</span></div>
     <nav class="nav" aria-label="Vistas">
-      <button class="pill on" data-view="panel">Panel</button>
-      <button class="pill" data-view="semaforo">Semáforo</button>
-      <button class="pill" data-view="pronostico">Pronóstico</button>
-      <button class="pill" data-view="chacra">Mi chacra</button>
-      <button class="pill" data-view="boletin">Boletín</button>
+      <button class="pill on" data-view="panel" data-i18n="nav_panel">Inicio</button>
+      <button class="pill" data-view="chacra" data-i18n="nav_chacra">Mi chacra</button>
     </nav>
     <div class="top-end">
+      <select id="langSelect" class="pill-select short" aria-label="Idioma">
+        <option value="es">Español</option>
+        <option value="qu">Quechua</option>
+        <option value="ay">Aymara</option>
+      </select>
       <select id="farmSelect" class="pill-select" aria-label="Chacra"></select>
       <select id="horizonSelect" class="pill-select short hide-sm" aria-label="Horizonte">
         <option value="24">24 h</option>
@@ -73,38 +75,72 @@
 
 <!-- ================= PANEL ================= -->
 <main class="view on" id="v-panel">
+  <section class="card hero-summary" id="heroSummary" aria-live="polite">
+    <div class="hero-top">
+      <div class="hero-status">
+        <span class="chip" id="heroBadge">CARGANDO</span>
+        <span class="muted small" id="syncStatus"></span>
+      </div>
+      <button type="button" class="btn-speak" id="btnSpeak"><svg class="ico sm"><use href="#i-audio"/></svg><span data-i18n="btn_speak">Escuchar resumen</span></button>
+    </div>
+    <p class="hero-title" id="heroTitle" data-i18n="hero_loading">Revisando el clima de tu chacra…</p>
+    <p class="hero-action" id="heroAction"></p>
+  </section>
   <div class="dash">
     <div class="left">
       <section class="card">
-        <div class="card-head"><h2>Pronóstico</h2><span class="end muted small">Hora de Perú</span></div>
+        <div class="card-head">
+          <h2 data-i18n="card_forecast">Pronóstico</h2>
+          <button type="button" id="btnExpandChart" class="end chart-expand-btn" title="Ampliar gráfico" aria-label="Ampliar gráfico">⤢</button>
+        </div>
         <div class="days" id="days"></div>
         <canvas id="dayChart" aria-label="Temperatura del día elegido"></canvas>
         <div class="minmax">
-          <div><b id="dMin">--</b><small>Mínima</small></div>
-          <div class="r"><b id="dMax">--</b><small>Máxima</small></div>
+          <div><b id="dMin">--</b><small data-i18n="min_lbl">T. mínima</small></div>
+          <div class="r"><b id="dMax">--</b><small data-i18n="max_lbl">T. máxima</small></div>
         </div>
       </section>
 
       <div class="minis">
         <section class="card mini">
-          <h3>Anticipación</h3>
-          <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
-            <circle cx="50" cy="50" r="40" fill="none" stroke="var(--card-2)" stroke-width="11"/>
-            <circle id="ringArc" cx="50" cy="50" r="40" fill="none" stroke="var(--olive)" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 50 50)"/>
-          </svg>
+          <div class="mini-head">
+            <h3 data-i18n="anticipation">Anticipación</h3>
+            <button type="button" class="info-btn" data-info="infoAnticipation" aria-expanded="false" aria-controls="infoAnticipation" aria-label="Información sobre Anticipación">i</button>
+          </div>
+          <div id="infoAnticipation" class="info-pop hidden" role="region" aria-label="Explicación de Anticipación" data-i18n="info_anticipation">
+            Muestra cuánto tiempo falta desde ahora hasta que empiece el próximo cambio fuerte del clima en tu chacra. El círculo muestra el tiempo de margen disponible y debajo ves qué pasará y qué cultivos podrían verse afectados.
+          </div>
+          <div class="ring-wrap">
+            <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="40" fill="none" stroke="var(--card-2)" stroke-width="11"/>
+              <circle id="ringArc" cx="50" cy="50" r="40" fill="none" stroke="var(--olive)" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 50 50)"/>
+            </svg>
+            <div class="ring-center">
+              <b id="ringLabel">--</b>
+              <small id="ringSub"></small>
+            </div>
+          </div>
           <div class="big" id="kpiAnticipation">--</div>
           <div class="sub" id="kpiAnticipationSub"></div>
         </section>
         <section class="card mini">
-          <h3>Viento</h3>
+          <div class="mini-head">
+            <h3 data-i18n="wind">Viento</h3>
+            <button type="button" class="info-btn" data-info="infoWind" aria-expanded="false" aria-controls="infoWind" aria-label="Información sobre Viento">i</button>
+          </div>
+          <div id="infoWind" class="info-pop hidden" role="region" aria-label="Explicación de Viento" data-i18n="info_wind">
+            Cada barra muestra qué tan fuerte soplará el viento durante las próximas 24 horas, de izquierda a derecha. Cuando una barra se pinta de amarillo o rojo, indica que a esa hora el viento puede ser demasiado fuerte para algunos de tus cultivos.
+          </div>
           <div class="bars" id="windBars"></div>
+          <div class="bars-axis"><span data-i18n="now">Ahora</span><span>+12 h</span><span>+24 h</span></div>
+          <div class="wind-tap muted small" id="windTapInfo" data-i18n="wind_tap_default">Toca una barra para ver la hora</div>
           <div class="big" id="windMax">--</div>
           <div class="sub" id="windSub"></div>
         </section>
       </div>
 
       <section class="card">
-        <div class="card-head"><h2>Cultivos en alerta</h2><span class="end chip" id="kpiCropsRatio">--</span></div>
+        <div class="card-head"><h2 data-i18n="crops_alert">Cultivos en alerta</h2><span class="end chip" id="kpiCropsRatio">--</span></div>
         <ul class="alerts" id="alertList"></ul>
         <p class="muted small" id="kpiCropsSub"></p>
       </section>
@@ -113,34 +149,34 @@
     <section class="map-wrap" aria-label="Mapa de la chacra">
       <div id="mainMap"></div>
       <div class="map-top">
-        <button class="search" id="btnLocate" type="button"><svg class="ico sm"><use href="#i-buscar"/></svg><span>Buscar o mover mi chacra</span></button>
+        <button class="search" id="btnLocate" type="button"><svg class="ico sm"><use href="#i-buscar"/></svg><span data-i18n="btn_locate">Buscar o mover mi chacra</span></button>
         <div class="map-ctl">
-          <div class="seg" role="group" aria-label="Resolución" id="resSeg"><button class="on" data-res="3">3 km</button><button data-res="27">27 km</button></div>
+          <button id="btnRecenterMap" type="button" class="recenter-btn" title="Centrar en mi chacra" aria-label="Centrar en mi chacra">⌖</button>
           <div class="zoom"><button id="zOut" aria-label="Alejar">−</button><button id="zIn" aria-label="Acercar">+</button></div>
         </div>
       </div>
       <div class="layer-pills" id="layerTabs">
-        <button class="tab-btn active" data-layer="tmin" title="Temperatura mínima"><svg class="ico sm"><use href="#i-helada"/></svg></button>
-        <button class="tab-btn" data-layer="tmax" title="Temperatura máxima"><svg class="ico sm"><use href="#i-calor"/></svg></button>
-        <button class="tab-btn" data-layer="rhmax" title="Humedad máxima"><svg class="ico sm"><use href="#i-rancha"/></svg></button>
-        <button class="tab-btn" data-layer="wmax" title="Viento máximo"><svg class="ico sm"><use href="#i-viento"/></svg></button>
-        <button class="tab-btn" data-layer="dem" title="Relieve"><svg class="ico sm"><use href="#i-altura"/></svg></button>
+        <button class="tab-btn active" data-layer="tmin" title="Temperatura mínima"><svg class="ico sm"><use href="#i-helada"/></svg><span data-i18n="layer_tmin">Frío</span></button>
+        <button class="tab-btn" data-layer="tmax" title="Temperatura máxima"><svg class="ico sm"><use href="#i-calor"/></svg><span data-i18n="layer_tmax">Calor</span></button>
+        <button class="tab-btn" data-layer="rhmax" title="Humedad máxima"><svg class="ico sm"><use href="#i-rancha"/></svg><span data-i18n="layer_rhmax">Humedad</span></button>
+        <button class="tab-btn" data-layer="wmax" title="Viento máximo"><svg class="ico sm"><use href="#i-viento"/></svg><span data-i18n="layer_wmax">Viento</span></button>
+        <button class="tab-btn" data-layer="dem" title="Altura del terreno"><svg class="ico sm"><use href="#i-altura"/></svg><span data-i18n="layer_dem">Altura</span></button>
       </div>
       <div class="legend-float">
-        <b id="legendTitle">Escala</b>
+        <b id="legendTitle" data-i18n="legend_scale">Escala</b>
         <div class="legend-bar" id="legendBar"></div>
         <div class="legend-ticks"><span id="legendMin"></span><span id="legendMid" class="hidden"></span><span id="legendMax"></span></div>
-        <div class="map-readout" id="mapReadout">Toca el mapa para leer un punto.</div>
+        <div class="map-readout" id="mapReadout" data-i18n="map_readout_hint">Toca el mapa para leer un punto.</div>
       </div>
 
       <div class="float">
         <div class="card-head float-head">
-          <h2>Estado de hoy</h2>
+          <h2 data-i18n="today_status">Estado de hoy</h2>
           <span class="chip" id="kpiStatusCard"><span id="kpiOverall">Cargando…</span></span>
-          <span class="end muted small">Próximas <span id="lblHoras">48</span> h</span>
+          <span class="end muted small" id="lblHorasWrap">Próximas <span id="lblHoras">48</span> h</span>
         </div>
         <div class="timeline" id="timeline">
-          <div class="tl-end"><small>Inicio</small><b id="tlStart">--</b><small id="tlStartSub"></small></div>
+          <div class="tl-end"><small data-i18n="start_lbl">Inicio</small><b id="tlStart">--</b><small id="tlStartSub"></small></div>
           <div class="tl-mid">
             <svg viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true">
               <line x1="4" y1="40" x2="296" y2="40" stroke="var(--border)" stroke-width="2" vector-effect="non-scaling-stroke"/>
@@ -150,50 +186,34 @@
             <div class="what" id="kpiPrioritySub"></div>
             <div class="dur" id="tlDur"></div>
           </div>
-          <div class="tl-end r"><small>Fin</small><b id="tlEnd">--</b><small id="tlEndSub"></small></div>
+          <div class="tl-end r"><small data-i18n="end_lbl">Fin</small><b id="tlEnd">--</b><small id="tlEndSub"></small></div>
         </div>
         <div class="tiles" id="tiles"></div>
       </div>
     </section>
   </div>
-</main>
 
-<!-- ================= SEMÁFORO ================= -->
-<main class="view" id="v-semaforo">
-  <section class="card">
-    <div class="card-head"><h2>Semáforo multi-riesgo</h2><span class="end muted small">Próximas <span class="lblHoras2">48</span> h</span></div>
-    <div id="priorityBanner" class="priority"></div>
-    <div id="riskMatrixWrap" class="matrix-wrap"></div>
-    <div class="cell-detail" id="cellDetail">Toca una celda para ver el detalle.</div>
-    <div class="key"><span><i class="k-red"></i>Peligro !!</span><span><i class="k-amber"></i>Cuidado !</span><span><i class="k-ok"></i>Bien</span></div>
-  </section>
-</main>
-
-<!-- ================= PRONÓSTICO ================= -->
-<main class="view" id="v-pronostico">
-  <div class="two">
+  <div class="panel-details">
     <section class="card">
-      <div class="card-head"><h2>Evolución horaria</h2><span class="end muted small">3 km vs 27 km</span></div>
+      <div class="card-head"><h2 data-i18n="semaforo_title">Semáforo de alertas</h2><span class="end muted small" id="lblHoras2Wrap">Próximas <span class="lblHoras2">48</span> h</span></div>
+      <div id="priorityBanner" class="priority"></div>
+      <div id="riskMatrixWrap" class="matrix-wrap"></div>
+      <div class="cell-detail" id="cellDetail" data-i18n="cell_tap_hint">Toca una celda para ver el detalle.</div>
+      <div class="key"><span><i class="k-red"></i><span data-i18n="key_red">Peligro !!</span></span><span><i class="k-amber"></i><span data-i18n="key_amber">Cuidado !</span></span><span><i class="k-ok"></i><span data-i18n="key_ok">Bien</span></span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2 data-i18n="chart_title">Evolución horaria</h2><span class="end muted small" data-i18n="chart_res">Resolución 3 km</span></div>
       <div class="chart-ctl">
         <select id="chartCropSelect" class="pill-select" aria-label="Cultivo"></select>
         <div class="seg" role="group" aria-label="Variable" id="chartVarTabs">
-          <button class="tab-btn active" data-var="tC">Temperatura</button>
-          <button class="tab-btn" data-var="rh">Humedad</button>
-          <button class="tab-btn" data-var="wind">Viento</button>
+          <button class="tab-btn active" data-var="tC" data-i18n="var_temp">Temperatura</button>
+          <button class="tab-btn" data-var="rh" data-i18n="var_hum">Humedad</button>
+          <button class="tab-btn" data-var="wind" data-i18n="var_wind">Viento</button>
         </div>
       </div>
       <canvas id="chartCanvas" aria-label="Gráfico horario"></canvas>
-      <div class="chart-key"><span><i></i>Tu chacra (3 km)</span><span><i class="d"></i>Global (27 km)</span><span><i class="t"></i>Límites del cultivo</span><span><i class="n"></i>Noche</span></div>
-    </section>
-    <section class="card">
-      <div class="card-head"><h2>¿Por qué difiere del pronóstico global?</h2></div>
-      <div class="compare">
-        <div><b>Global 27 km</b><canvas id="canvas27k" width="350" height="700"></canvas></div>
-        <div><b>Tu zona 3 km</b><canvas id="canvas3k" width="350" height="700"></canvas></div>
-      </div>
-      <p class="gap-line"><span class="gap-big" id="kpiGap">--</span><span class="muted small" id="kpiGapSub"></span></p>
-      <p class="muted small" id="gapCallout"></p>
-      <p class="readout" id="hoverReadout">Pasa el cursor o toca los mapas para leer cada celda.</p>
+      <div class="chart-key"><span><i></i><span data-i18n="key_3k">Tu chacra (3 km)</span></span><span><i class="t"></i><span data-i18n="key_limits">Límites del cultivo</span></span><span><i class="n"></i><span data-i18n="key_night">Noche</span></span></div>
     </section>
   </div>
 </main>
@@ -202,60 +222,31 @@
 <main class="view" id="v-chacra">
   <div class="farm-grid">
     <section class="card">
-      <div class="card-head"><h2>Mi chacra</h2><span class="end btn-row"><button class="pill ghost" id="btnEditFarm" type="button">Editar</button><button class="pill accent" id="btnNewFarm" type="button">+ Nueva</button></span></div>
+      <div class="card-head"><h2 data-i18n="farm_step1">1. ¿Dónde está tu chacra?</h2><span class="end btn-row"><button class="pill ghost" id="btnEditFarm" type="button" data-i18n="btn_change_place">Cambiar lugar</button><button class="pill accent" id="btnNewFarm" type="button" data-i18n="btn_new_farm">+ Nueva</button></span></div>
       <div class="kv">
-        <div><small>Chacra</small><b id="farmNameStatic">--</b></div>
-        <div><small>Agricultor</small><b id="farmFarmerStatic">--</b></div>
+        <div><small data-i18n="lbl_farm">Chacra</small><b id="farmNameStatic">--</b></div>
+        <div><small data-i18n="lbl_farmer">Agricultor</small><b id="farmFarmerStatic">--</b></div>
       </div>
       <div id="farmMiniMap" class="farm-minimap" aria-label="Ubicación de la chacra"></div>
-      <p class="muted mono small" id="locationChip"></p>
-      <h3 class="sub-title">Sembrado</h3>
-      <div class="crops" id="cropPicker"></div>
+      <p class="muted small" id="locationChip"></p>
     </section>
     <section class="card">
-      <div class="card-head"><h2>Límites por cultivo</h2><span class="end muted small">Valores que activan cada alerta</span></div>
-      <div id="thresholdsEditor"></div>
-      <button class="btn block" id="btnSaveFarm">Guardar chacra y límites</button>
+      <div class="card-head"><h2 data-i18n="farm_step2">2. ¿Qué tienes sembrado?</h2><span class="end muted small" data-i18n="tap_to_choose">Toca para elegir</span></div>
+      <div class="crops pick" id="cropPicker"></div>
+      <details class="adv-box" id="advThresholds">
+        <summary data-i18n="adv_summary">Ajustes avanzados (opcional)</summary>
+        <p class="muted small adv-note" data-i18n="adv_note">La app ya trae límites listos para cada cultivo. Abre esta sección solo si deseas cambiarlos manualmente.</p>
+        <div id="thresholdsEditor"></div>
+      </details>
+      <button class="btn block" id="btnSaveFarm" data-i18n="btn_save_changes">Guardar cambios</button>
     </section>
   </div>
 </main>
 
-<!-- ================= BOLETÍN ================= -->
-<main class="view" id="v-boletin">
-  <div class="two eq">
-    <section class="card">
-      <div class="card-head"><h2>Boletín para la comunidad</h2>
-        <span class="end seg" id="bulletinTabs"><button class="tab-btn active" data-lang="es">Español</button><button class="tab-btn" data-lang="qu">Quechua</button></span>
-      </div>
-      <textarea id="bulletinText" class="field area" rows="9" readonly></textarea>
-      <div class="row-between">
-        <span class="muted small">Para WhatsApp o radio comunal</span>
-        <button class="btn" id="btnCopyBulletin"><svg class="ico sm"><use href="#i-copiar"/></svg> Copiar</button>
-      </div>
-    </section>
-    <div class="stack">
-      <section class="card">
-        <div class="card-head"><h2>Cuaderno de campo</h2></div>
-        <div class="row-gap"><input class="field" type="text" id="customActionInput" placeholder="Ej: Regué la papa a las 20:00" /><button class="btn" id="btnLogAction">Anotar</button></div>
-        <div id="actionsLog" class="log-list"></div>
-      </section>
-      <section class="card">
-        <div class="card-head"><h2>Ajustes técnicos</h2></div>
-        <label class="muted small" for="scenarioSelect">Fuente / escenario</label>
-        <select id="scenarioSelect" class="pill-select wide"></select>
-        <p class="muted mono small" id="engineBadge">Cargando modelo…</p>
-        <p class="muted mono small" id="sourceBanner"></p>
-      </section>
-    </div>
-  </div>
-</main>
 
 <nav class="bottom-nav" aria-label="Vistas">
-  <button class="on" data-view="panel"><svg class="ico"><use href="#i-panel"/></svg>Panel</button>
-  <button data-view="semaforo"><svg class="ico"><use href="#i-semaforo"/></svg>Semáforo</button>
-  <button data-view="pronostico"><svg class="ico"><use href="#i-grafico"/></svg>Pronóstico</button>
-  <button data-view="chacra"><svg class="ico"><use href="#i-casa"/></svg>Chacra</button>
-  <button data-view="boletin"><svg class="ico"><use href="#i-boletin"/></svg>Boletín</button>
+  <button class="on" data-view="panel"><svg class="ico"><use href="#i-panel"/></svg><span data-i18n="nav_panel">Inicio</span></button>
+  <button data-view="chacra"><svg class="ico"><use href="#i-casa"/></svg><span data-i18n="nav_chacra_short">Chacra</span></button>
 </nav>
 
 <div id="saveToast" class="toast" role="status" aria-live="polite"></div>
@@ -343,7 +334,19 @@
   </div>
 </div>
 
+<div id="chartModal" class="chart-modal hidden" role="dialog" aria-modal="true" aria-label="Pronóstico detallado">
+  <div class="chart-modal-card">
+    <div class="chart-modal-head">
+      <h3 id="chartModalTitle">Pronóstico detallado</h3>
+      <button type="button" id="btnCloseChartModal" class="chart-expand-btn" aria-label="Cerrar">✕</button>
+    </div>
+    <canvas id="dayChartModal"></canvas>
+    <div id="chartModalMeta" class="chart-modal-meta"></div>
+  </div>
+</div>
+
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="i18n.js"></script>
 <script src="onboarding.js"></script>
 <script src="app.js"></script>
 </body>

@@ -6,7 +6,7 @@ ChacraEscudo 3K toma el pronóstico global GFS (celdas de unos 27 km) y lo lleva
 
 | | |
 |---|---|
-| Video pitch | [pegar link] |
+| Video pitch | https://youtu.be/QDQVF6KQxjo |
 | Equipo | Diego Aliaga Celi, Santiago Gabriel López Alva, Fernando Alonso Lezama Rodriguez |
 | Competencia | [hackathon-ia-pucp-2026](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026) en Kaggle |
 | Score Kaggle (público) | 0.52646, con el CSV que genera `train/submission_notebook.ipynb` |

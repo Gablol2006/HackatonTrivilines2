@@ -101,7 +101,12 @@ function createAppServer(options = {}) {
     }
 
     const gfs = await getGfsInput({ scenario, forecastHours: h, forceRefresh: refresh });
-    const down = await runDownscaling(gfs.Xw, gfs.times, staticGrid, gfs.scenario);
+    const down = await runDownscaling(gfs.Xw, gfs.times, staticGrid, gfs.scenario, {
+      Xfull: gfs.Xfull,
+      timesFull: gfs.timesFull,
+      targetOffset: gfs.targetOffset,
+      targetLen: gfs.times.length
+    });
     const maps = buildMapLayers(down.Y3k, down.Y27k, staticGrid);
 
     const bundle = {
@@ -115,6 +120,7 @@ function createAppServer(options = {}) {
       times: gfs.times,
       inferenceMs: down.inferenceMs,
       usedBackend: down.usedBackend,
+      usedBackendLabel: down.usedBackendLabel,
       Y3k: down.Y3k,
       Y27k: down.Y27k,
       maps
@@ -318,6 +324,7 @@ function createAppServer(options = {}) {
           times: bundle.times,
           inferenceMs: bundle.inferenceMs,
           usedBackend: bundle.usedBackend,
+          usedBackendLabel: bundle.usedBackendLabel,
           maps: bundle.maps
         });
       }
@@ -357,6 +364,7 @@ function createAppServer(options = {}) {
           sourceLabel: bundle.sourceLabel,
           inferenceMs: bundle.inferenceMs,
           usedBackend: bundle.usedBackend,
+          usedBackendLabel: bundle.usedBackendLabel,
           evaluation
         });
       }
@@ -391,7 +399,7 @@ if (require.main === module) {
   const port = Number(process.env.PORT || 3000);
   const { server } = createAppServer();
   server.listen(port, () => {
-    console.log(`[ChacraEscudo 3K] Servidor listo en http://localhost:${port}`);
+    console.log(`[Amachay] Servidor listo en http://localhost:${port} · Motor: ${getEngineStatus().backendLabel}`);
   });
 }
 

@@ -1,11 +1,13 @@
 "use strict";
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
 const { parseUtcCompact } = require("./gfs_client");
 
 const ROOT_DIR = path.resolve(__dirname, "..", "..");
+const ENSEMBLE_WEIGHTS_PATH = path.join(ROOT_DIR, "models", "ensemble_v3.pt");
 const MODEL_WEIGHTS_PATH = path.join(ROOT_DIR, "models", "modelo.pt");
 const STATIC_NPZ_PATH = path.join(ROOT_DIR, "data", "static.npz");
 const PY_INFER_SCRIPT = path.resolve(__dirname, "..", "infer_pytorch.py");
@@ -108,38 +110,111 @@ function computeTopographicFeatures(staticGrid) {
   return { dem, demSmooth, laplacian, slopeMag, slopeX, slopeY };
 }
 
-function tryPythonInference(Xw, times) {
+function resolvePythonCommand() {
+  if (process.env.PYTHON_BIN && String(process.env.PYTHON_BIN).trim()) {
+    return String(process.env.PYTHON_BIN).trim();
+  }
+  const winVenv = path.join(ROOT_DIR, ".venv", "Scripts", "python.exe");
+  if (fs.existsSync(winVenv)) return winVenv;
+  const nixVenv = path.join(ROOT_DIR, ".venv", "bin", "python");
+  if (fs.existsSync(nixVenv)) return nixVenv;
+  return "python";
+}
+
+function safeUnlink(filePath) {
+  try {
+    if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch (_) {}
+}
+
+function tryPythonInference(Xw, times, gfsFull = null) {
   return new Promise((resolve) => {
-    if (!fs.existsSync(MODEL_WEIGHTS_PATH) || !fs.existsSync(STATIC_NPZ_PATH) || !fs.existsSync(PY_INFER_SCRIPT)) {
+    const hasEnsemble = fs.existsSync(ENSEMBLE_WEIGHTS_PATH);
+    const hasLegacy = fs.existsSync(MODEL_WEIGHTS_PATH) && fs.existsSync(STATIC_NPZ_PATH);
+    if ((!hasEnsemble && !hasLegacy) || !fs.existsSync(PY_INFER_SCRIPT)) {
       resolve(null);
       return;
     }
 
-    const tmpIn = path.resolve(__dirname, "..", "cache", "_py_in.json");
-    const tmpOut = path.resolve(__dirname, "..", "cache", "_py_out.json");
-    fs.mkdirSync(path.dirname(tmpIn), { recursive: true });
-    fs.writeFileSync(tmpIn, JSON.stringify({ Xw, times }), "utf8");
+    const uid = `${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const tmpIn = path.join(os.tmpdir(), `amachay_py_in_${uid}.json`);
+    const tmpOut = path.join(os.tmpdir(), `amachay_py_out_${uid}.json`);
 
-    const pyCmd = process.env.PYTHON_BIN || "python";
-    execFile(pyCmd, [PY_INFER_SCRIPT, tmpIn, tmpOut], { timeout: 15000 }, (err) => {
-      if (err || !fs.existsSync(tmpOut)) {
-        resolve(null);
-        return;
+    const payload =
+      gfsFull && Array.isArray(gfsFull.Xfull) && Array.isArray(gfsFull.timesFull)
+        ? {
+            Xw,
+            times,
+            Xfull: gfsFull.Xfull,
+            timesFull: gfsFull.timesFull,
+            targetOffset: gfsFull.targetOffset || 0,
+            targetLen: gfsFull.targetLen || times.length
+          }
+        : { Xw, times };
+
+    try {
+      fs.writeFileSync(tmpIn, JSON.stringify(payload), "utf8");
+    } catch (writeErr) {
+      console.warn("[Amachay ML] No se pudo escribir input temporal:", writeErr.message);
+      resolve(null);
+      return;
+    }
+
+    const pyCmd = resolvePythonCommand();
+    execFile(
+      pyCmd,
+      [PY_INFER_SCRIPT, tmpIn, tmpOut],
+      { timeout: 90000, maxBuffer: 10 * 1024 * 1024 },
+      (err, _stdout, stderr) => {
+        try {
+          if (err || !fs.existsSync(tmpOut)) {
+            console.warn(
+              "[Amachay ML] Fallback a motor físico:",
+              err ? err.message : "sin archivo de salida",
+              stderr ? stderr.trim() : ""
+            );
+            resolve(null);
+            return;
+          }
+          const result = JSON.parse(fs.readFileSync(tmpOut, "utf8"));
+          if (result && Array.isArray(result.Y)) {
+            resolve({
+              Y: result.Y,
+              backend: result.backend || "pytorch_kaggle_weights",
+              backendLabel: result.backendLabel || "Modelo PyTorch",
+              device: result.device || null
+            });
+          } else {
+            resolve(null);
+          }
+        } catch (parseErr) {
+          console.warn("[Amachay ML] Error leyendo salida Python:", parseErr.message);
+          resolve(null);
+        } finally {
+          safeUnlink(tmpIn);
+          safeUnlink(tmpOut);
+        }
       }
-      try {
-        const result = JSON.parse(fs.readFileSync(tmpOut, "utf8"));
-        resolve(result && Array.isArray(result.Y) ? result.Y : null);
-      } catch (_) {
-        resolve(null);
-      }
-    });
+    );
   });
 }
 
 function getEngineStatus() {
+  const hasEnsemble = fs.existsSync(ENSEMBLE_WEIGHTS_PATH);
   const hasWeights = fs.existsSync(MODEL_WEIGHTS_PATH);
   const hasStaticNpz = fs.existsSync(STATIC_NPZ_PATH);
+  if (hasEnsemble) {
+    return {
+      ensemblePresent: true,
+      pytorchWeightsPresent: hasWeights,
+      staticNpzPresent: hasStaticNpz,
+      activeBackend: "pytorch_ensemble_v3",
+      backendLabel: "Ensamble IA v3 (submission_notebook.ipynb · ThermoUNetV3 + ResNetV2 + CNN/U-Net + Ridge · LB 0.52646)",
+      weightsPath: "models/ensemble_v3.pt"
+    };
+  }
   return {
+    ensemblePresent: false,
     pytorchWeightsPresent: hasWeights,
     staticNpzPresent: hasStaticNpz,
     activeBackend: hasWeights && hasStaticNpz ? "pytorch_or_physics_fallback" : "chacraescudo_physics_3k_v1",
@@ -151,7 +226,7 @@ function getEngineStatus() {
   };
 }
 
-async function runDownscaling(Xw, times, staticGrid, scenarioId = "live") {
+async function runDownscaling(Xw, times, staticGrid, scenarioId = "live", gfsFull = null) {
   const t0 = performance.now();
   const mapping = buildBilinearMapping(staticGrid);
   const topo = computeTopographicFeatures(staticGrid);
@@ -163,8 +238,12 @@ async function runDownscaling(Xw, times, staticGrid, scenarioId = "live") {
     Y27k[h] = interpolateGfsToWrf(Xw[h][2], mapping);
   }
 
-  let Y3k = await tryPythonInference(Xw, times);
-  let usedBackend = "pytorch_kaggle_weights";
+  const pyRes = await tryPythonInference(Xw, times, gfsFull);
+  let Y3k = pyRes ? pyRes.Y : null;
+  let usedBackend = pyRes ? pyRes.backend : "topographic_downscaler_3k";
+  let usedBackendLabel = pyRes
+    ? pyRes.backendLabel
+    : "Motor Super-Resolución Topográfica 3 km (DEM + Ventana 3h GFS)";
 
   if (!Y3k) {
     usedBackend = "topographic_downscaler_3k";
@@ -261,7 +340,8 @@ async function runDownscaling(Xw, times, staticGrid, scenarioId = "live") {
     Y3k,
     Y27k,
     inferenceMs,
-    usedBackend
+    usedBackend,
+    usedBackendLabel
   };
 }
 

@@ -107,7 +107,7 @@ La submission final es un ensamble de varias familias, entrenadas todas solo con
 
 | Familia | Qué es |
 |---|---|
-| Redes de Diego | ResNet, cross-attention, GRU y ridge, con ventana temporal del GFS, relieve y corrección por altura |
+| Redes iniciales | ResNet, cross-attention, GRU y ridge, con ventana temporal del GFS, relieve y corrección por altura |
 | CNN propias | Cinco variantes de CNN y U-Net sobre el GFS y el relieve |
 | Ridge con horas futuras | Regresión ridge sobre componentes principales, con horas del GFS antes y después |
 | ThermoUNet v3 | U-Net con memoria de varios días del GFS, una parametrización termodinámica de la humedad (Clausius-Clapeyron) y atributos del relieve; promediada sobre 40 semillas |
@@ -119,7 +119,7 @@ Las familias se mezclan con pesos por variable. A las 00 y 03 UTC entran además
 
 | | b2 | b3 |
 |---|---|---|
-| Redes de Diego con sus pesos | 0.51039 | 0.49767 |
+| Redes iniciales con sus pesos | 0.51039 | 0.49767 |
 | Ensamble base | 0.52130 | 0.49997 |
 | + ThermoUNet | 0.52149 | 0.50171 |
 | + especialistas de 00 UTC | 0.52321 | 0.50319 |

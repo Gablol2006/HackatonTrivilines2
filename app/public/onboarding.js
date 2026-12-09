@@ -412,7 +412,7 @@
     st.meta = opts.meta;
     const isNew = opts.mode === "nuevo";
     $("onbTitle").textContent = opts.firstRun
-      ? "Bienvenido a ChacraEscudo"
+      ? "Bienvenido a Amachay"
       : isNew
       ? "Registrar una nueva chacra"
       : "Editar tu chacra";

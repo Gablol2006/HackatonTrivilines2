@@ -252,6 +252,7 @@ h2, h3 { line-height: 1.25; }
   background: rgba(200, 80, 44, 0.08);
   border-color: rgba(200, 80, 44, 0.25);
 }
+.logo-img { width: 28px; height: 28px; object-fit: contain; display: block; }
 .recenter-btn {
   width: 34px;
   height: 34px;
